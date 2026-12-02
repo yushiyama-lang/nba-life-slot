@@ -605,7 +605,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
    レバー → 回っている間のカチカチ → 枠ごとの停止音（色で変わる）→ 金・虹はゆっくり止まる間の上がっていく音と当たりのファンファーレ
    カットイン・復活（プツン → 大爆発）にも音。スマホは画面に触れてから鳴る（ブラウザの決まり） */
 const Sound = (() => {
-  let ctx = null, out = null, spinT = null, muted = (() => { try { return localStorage.getItem("nba_muted") === "1"; } catch { return false; } })();
+  let ctx = null, out = null, spinT = null, bgmT = null, muted = (() => { try { return localStorage.getItem("nba_muted") === "1"; } catch { return false; } })();
   const init = () => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -642,7 +642,7 @@ const Sound = (() => {
     toggle() {
       muted = !muted; try { localStorage.setItem("nba_muted", muted ? "1" : "0"); } catch { /* 保存できなくても動く */ }
       init(); if (out) out.gain.setTargetAtTime(muted ? 0 : .8, ctx.currentTime, .02);
-      if (muted) S.spinStop(); return muted;
+      if (muted) { S.spinStop(); S.bgm(false); } return muted;
     },
     // レバーを引く音
     press() { tone(180, .12, .3, { type: "triangle", f2: 70 }); noise(.06, .25, { from: 2500, to: 900 }); tone(1400, .03, .08, { t: .02 }); },
@@ -678,6 +678,64 @@ const Sound = (() => {
     // 復活：プツンと切れる音 → 無音 → 大爆発
     cut() { S.spinStop(); tone(440, .5, .25, { type: "sawtooth", f2: 40 }); noise(.15, .2, { from: 1200, to: 200 }); },
     boom() { noise(1.2, .6, { from: 1800, to: 60, q: .5 }); tone(70, .9, .5, { type: "sine", f2: 30 }); setTimeout(() => S.rainbow(), 220); },
+    // ---- ここから野球版に合わせて足した場面の音 ----
+    tap() { tone(1200, .03, .06); },                                                           // ボタンに触れた
+    start() { tone(140, .25, .35, { type: "sine", f2: 60 }); arp([392, 523, 659, 784], .07, .14, .05, "square"); },   // 人生のはじまり
+    yokoku(lv = 3) { for (let i = 0; i < Math.min(4, lv - 1); i++) tone(900 + i * 220, .12, .08, { type: "sine", t: i * .08 }); },   // 何か起きそうな予告（復活の前）
+    // 成長期RUSH：突入はサイレンと虹の音（そのあと曲が流れる）、継続は短いファンファーレ、終了は電源が落ちる音
+    rushIn() {
+      tone(400, .5, .14, { type: "sawtooth", f2: 1600 }); tone(400, .5, .14, { type: "sawtooth", f2: 1600, t: .5 });
+      noise(1, .2, { from: 300, to: 6000 }); arp([523, 659, 784, 1047, 1319, 1568], .06, .14, 1); sparkle(14, 1.2, 1);
+      setTimeout(() => S.bgm(true), 1900);
+    },
+    rushKeep() { arp([784, 988, 1175, 1568], .05, .15, 0, "square"); tone(140, .3, .3, { type: "sine", f2: 60 }); sparkle(8, .6, .1); S.bgm(true); },
+    rushEnd() { S.bgm(false); tone(700, .6, .2, { type: "sawtooth", f2: 90 }); tone(350, .6, .12, { type: "square", f2: 60, t: .05 }); },
+    // 成長期RUSH中の曲（その場で作る短いループ：キック・ハイハット・ベース）
+    bgm(on) {
+      if (bgmT) { clearInterval(bgmT); bgmT = null; }
+      if (!on || !ok()) return;
+      let k = 0; const bass = [110, 110, 165, 110, 131, 110, 165, 196];
+      bgmT = setInterval(() => {
+        if (!ok()) return;
+        if (k % 4 === 0) tone(130, .18, .28, { type: "sine", f2: 45 });
+        noise(.03, k % 2 ? .05 : .08, { from: 9000, to: 7000, q: 1 });
+        tone(bass[k % 8], .16, .07, { type: "square" });
+        if (k % 16 === 14) tone(880, .1, .05, { type: "triangle" });
+        k++;
+      }, 107);
+    },
+    // チームでの立ち位置が上がった・下がった
+    role(up) { if (up) { arp([659, 880, 1319], .07, .15); sparkle(5, .4, .15); } else { tone(392, .18, .12, { type: "triangle" }); tone(294, .3, .12, { type: "triangle", t: .16 }); } },
+    // 能力のランク（G〜S）が上がった
+    gradeUp(i = 0) { tone(1047 * (1 + i * .06), .16, .1, { type: "triangle" }); tone(1568 * (1 + i * .06), .2, .06, { type: "sine", t: .06 }); },
+    // 発表の前のドラムロール（約1.1秒）
+    drum(d = 1.1) { if (!ok()) return; for (let t = 0; t < d; t += .045) noise(.05, .08 + .22 * t / d, { from: 2200, to: 1500, q: .7, t }); tone(90, .3, .3, { type: "sine", f2: 40, t: d }); },
+    // ドラフトで名前を呼ばれた（ファンファーレと歓声）
+    call() {
+      tone(120, .5, .4, { type: "sine", f2: 50 });
+      [[523, 659, 784], [698, 880, 1047], [784, 988, 1175, 1568]].forEach((ch, i) => ch.forEach(f => tone(f, i === 2 ? .9 : .3, .07, { type: "sawtooth", t: i * .28 })));
+      noise(2.2, .18, { from: 1200, to: 700, q: .4, t: .3 }); sparkle(16, 1.6, .5);
+    },
+    // 大会：1回戦ずつ進むカチッ、勝ち、敗退
+    cupTick() { tone(900, .04, .06); },
+    step(i = 0) { const f = 523 * (1 + Math.min(i, 8) * .07); tone(f, .12, .14, { type: "triangle" }); tone(f * 2, .1, .05, { type: "sine", t: .03 }); },
+    lose() { [392, 330, 262].forEach((f, i) => tone(f, .35, .12, { type: "triangle", t: i * .18 })); tone(65, .7, .2, { type: "sine", t: .3 }); },
+    // バスケを終えた・引退（静かに下がる和音）
+    retire() { [[523, 659, 784], [440, 523, 659], [349, 440, 523]].forEach((ch, i) => ch.forEach(f => tone(f, .9, .045, { type: "sine", t: i * .45, att: .08 }))); },
+    // NBAのシーズンが1つ進む
+    season(big) { if (big) { arp([659, 880, 1319], .05, .12); } else tone(700, .05, .06, { type: "triangle" }); },
+    // 強豪からのスカウトが来た・選んだ
+    forkIn() { noise(.5, .2, { from: 400, to: 5000 }); arp([523, 659, 784, 1047], .07, .14, .25); tone(140, .3, .3, { type: "sine", f2: 60, t: .25 }); sparkle(6, .6, .3); },
+    pick() { tone(150, .25, .35, { type: "sine", f2: 60 }); arp([784, 1175], .06, .15, .03); sparkle(6, .5, .1); },
+    // 結果のカードが出る（枠の段階で変える）
+    cardIn(tier) {
+      tone(300, .7, .1, { type: "sawtooth", f2: 1200 }); noise(.7, .12, { from: 500, to: 5000 });
+      setTimeout(() => {
+        tone(130, .3, .35, { type: "sine", f2: 50 });
+        if (tier === "ur" || tier === "ssr") S.rainbow(); else if (tier === "sr") S.gold(); else if (tier === "r") arp([659, 880, 1319], .07, .14); else arp([523, 659], .1, .1);
+      }, 700);
+    },
+    stopAll() { S.spinStop(); S.bgm(false); },
   };
   // スマホは触れた瞬間に音の装置を起こす（最初の「回す」の音が欠けないように）
   ["pointerdown", "touchend", "keydown"].forEach(e => document.addEventListener(e, init, { capture: true, passive: true }));
@@ -713,6 +771,7 @@ function rollRush(L, pIn, label, ev) {
   if (L.rush > 0) { if (L.rush < RUSH_MAX && rng() < RUSH_KEEP) { L.rush++; st = "keep"; } else { L.rush = 0; st = "end"; } }
   if (L.rush === 0 && st !== "end" && rng() < pIn) { L.rush = 1; st = "in"; }
   if (L.rush) L.rushYears.push(label);
+  L.rushSt = st;   // 画面で突入・継続・終了の音を鳴らすため
   if (st === "in") ev.push(["rush", `${label}：成長期RUSH突入！`]);
   else if (st === "keep") ev.push(["rush", `${label}：成長期RUSH継続！（${L.rush}年目）`]);
   else if (st === "end") ev.push(["bad", `${label}：成長期RUSH終了`]);
@@ -1272,7 +1331,7 @@ function buildStatic() {
   $("posSeg").innerHTML = `<button class="on" data-p="-1">おまかせ</button>` + POS.map((p, i) => `<button data-p="${i}" title="${p[1]}">${p[0]}</button>`).join("");
   $("posSeg").onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
-    [...$("posSeg").children].forEach(x => x.classList.toggle("on", x === b));
+    [...$("posSeg").children].forEach(x => x.classList.toggle("on", x === b)); Sound.tap();
     posSel = b.dataset.p === "-1" ? null : Number(b.dataset.p);
   };
   $("grid").innerHTML = ABIL.map(() => `<div><div class="ah"><span class="an"></span><span class="ag"></span></div><div class="box"><span class="v">?</span></div><div class="vb"><i></i></div></div>`).join("");
@@ -1392,7 +1451,7 @@ async function animate(res) {
 async function reviveSeq(box, j, g) {
   const ov = $("rv");
   await sleep(520);
-  box.classList.add("dying"); await sleep(560);
+  box.classList.add("dying"); Sound.yokoku(3); await sleep(560);
   ov.className = "rv crt"; Sound.cut(); await sleep(1350);          // 画面が切れて真っ暗
   box.classList.remove("dying");
   box.className = "box b6 land"; box.firstChild.textContent = "+" + g;
@@ -1421,7 +1480,7 @@ async function draftCutIn(rnd, no, team) {
   const el = $("cut");
   el.classList.add("draft"); el.dataset.t = "";
   $("cutText").innerHTML = `<small>NBAドラフト</small>${rnd}巡目 ${no}位<small>${team}</small><small>が指名！</small>`;
-  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); Sound.call();
   await sleep(2600);
   el.classList.remove("go", "draft");
   $("cutText").textContent = "";
@@ -1449,8 +1508,10 @@ async function tourScreen(c) {
     const v = $("tnRole"); ros.dataset.r = ""; v.textContent = "?";
     await w(450);
     const t0 = performance.now(), names = ["ace", "star", "bench", c.y >= 8 ? "jv" : "out"].map(k => ROLE_N[k]);
+    if (!quick) Sound.drum(1.15);
     while (performance.now() - t0 < (quick ? 150 : 1200)) { v.textContent = names[R(0, names.length - 1)]; await sleep(70); }
     v.textContent = ROLE_N[role]; ros.dataset.r = role;
+    if (role === "ace") Sound.gold(); else Sound.role(role === "star");
     quick = false; await w(1400); quick = false;
     ros.hidden = true; lad.hidden = false;
   }
@@ -1460,14 +1521,14 @@ async function tourScreen(c) {
   } else {
     const rows = [...lad.children]; await w(400);
     for (let i = 0; i < n; i++) {
-      const li = rows[i]; li.classList.add("now"); await w(i < n - 3 ? 380 : 560); li.classList.remove("now");   // 終盤ほどじっくり
-      if (c.rd > i) { li.classList.add("win"); li.querySelector("em").textContent = "勝ち"; await w(i < n - 3 ? 140 : 260); }
-      else { li.classList.add("lose"); li.querySelector("em").textContent = "敗退"; await w(450); break; }
+      const li = rows[i]; li.classList.add("now"); Sound.cupTick(); await w(i < n - 3 ? 380 : 560); li.classList.remove("now");   // 終盤ほどじっくり
+      if (c.rd > i) { li.classList.add("win"); li.querySelector("em").textContent = "勝ち"; Sound.step(i); await w(i < n - 3 ? 140 : 260); }
+      else { li.classList.add("lose"); li.querySelector("em").textContent = "敗退"; Sound.lose(); await w(450); break; }
     }
     $("tnLabel").textContent = c.detail;
     $("tnLine").textContent = c.y === 11 && L.honor ? L.honor : `${CUPS[c.k].name}（${YEARS[c.y].replace(/（.*）/, "")}）`;
-    if (c.lv === c.max) { res.classList.add("top"); confetti(); $("tnLine").textContent += "　優勝ボーナス：全能力 +10"; }
-    else if (c.lv === c.max - 1) res.classList.add("gold");
+    if (c.lv === c.max) { res.classList.add("top"); confetti(); Sound.rainbow(); $("tnLine").textContent += "　優勝ボーナス：全能力 +10"; }
+    else if (c.lv === c.max - 1) { res.classList.add("gold"); Sound.gold(); }
     if (c.boost === 5) $("tnLine").textContent += "　準優勝ボーナス：全能力 +5";
     if (role === "out") $("tnLine").textContent += "　（ベンチ外・スタンドから応援）";
     res.classList.add("on");
@@ -1485,20 +1546,36 @@ function confetti(box = $("tnConf")) {
     `<i style="left:${R(0, 100)}%;background:${pick(cols)};animation-delay:${(rng() * .6).toFixed(2)}s;animation-duration:${(1.6 + rng() * 1.4).toFixed(2)}s;--x:${R(-60, 60)}px;--r:${R(180, 900)}deg"></i>`).join("");
 }
 
+// 成長期RUSHの突入・継続・終了の音（野球版と同じく、回る前に鳴らして少し待つ）
+async function rushFx() {
+  const st = L.rushSt; L.rushSt = null;
+  if (fast) { Sound.bgm(false); return; }
+  if (st === "in") { Sound.rushIn(); await sleep(1200); }
+  else if (st === "keep") { Sound.rushKeep(); await sleep(500); }
+  else if (st === "end") { Sound.rushEnd(); await sleep(300); }
+}
+// 1年回したあとの音：能力のランク（G〜S）が上がった枠と、チームでの立ち位置の上下
+const ROLE_RANK = { ace: 4, star: 3, bench: 2, jv: 1, out: 1 };
+function yearFx(gr0, role0, tourYear) {
+  if (fast) return;
+  L.vals.forEach((v, i) => { if (gradeOf(v)[0] > gr0[i]) setTimeout(() => Sound.gradeUp(i), 150 + i * 90); });
+  if (!tourYear && role0 && L.role && ROLE_RANK[L.role] !== ROLE_RANK[role0]) setTimeout(() => Sound.role(ROLE_RANK[L.role] > ROLE_RANK[role0]), 700);
+}
 async function step() {
   if (busy || !L) return;
   busy = true; $("spin").disabled = true;
   try {
+    const gr0 = L.vals.map(v => gradeOf(v)[0]), role0 = L.role;
     if (L.phase === "school") {
       $("yr").textContent = YEARS[L.y];
       $("gtitle").textContent = `${YEARS[L.y]}の成長`;
       const { res, ev, cup } = schoolStep(L);
       L.hist.push(Math.max(...res.map(r => r.t)));
-      setRush();
+      setRush(); await rushFx();
       const rv = await animate(res);
       res.forEach(r => { if (r.t === 6) ev.push(["good", "虹！ 大きく伸びた"]); });
       if (rv >= 0) ev.push(["good", `復活！ ${ABIL[rv]} +${res[rv].g}`]);
-      addLog(ev); render();
+      addLog(ev); render(); yearFx(gr0, role0, cup && CUP_SCREEN[cup.y]);
       if (cup && CUP_SCREEN[cup.y] && !fast) await tourScreen(cup);   // 各学校の最後の大会は専用の画面で見せる
       if (L.offer) { showChoice(true); return; }
       if (L.y === 12) await afterHS();
@@ -1507,10 +1584,10 @@ async function step() {
       $("gtitle").textContent = `大学${L.cy + 1}年の成長`;
       const { res, ev, done } = collegeStep(L);
       L.histC.push(Math.max(...res.map(r => r.t)));
-      setRush();
+      setRush(); await rushFx();
       const rv = await animate(res);
       if (rv >= 0) ev.push(["good", `復活！ ${ABIL[rv]} +${res[rv].g}`]);
-      addLog(ev); render();
+      addLog(ev); render(); yearFx(gr0, null, true);
       if (done) await afterCollege();
     }
   } finally {
@@ -1537,6 +1614,7 @@ function showChoice(on) {
     b.innerHTML = fimg(imgs[1]) + (ms ? "ミドルスクールのバスケ部<small>いつもの仲間と</small>" : "地元の公立ハイスクール<small>試合に出やすい</small>");
   }
   if (on) auto = false, fast = false, $("autoBtn").textContent = "オート：OFF";
+  if (on) Sound.forkIn();
   if (on) requestAnimationFrame(() => $("choice").scrollIntoView({ behavior: "smooth", block: "start" }));   // 選択の欄が画面に入るように
 }
 async function afterHS() {
@@ -1545,6 +1623,7 @@ async function afterHS() {
   L.hsRank = rk;
   if (!fast) await pathScreen(rk);   // 進路の画面（野球版の「進路」と同じ流れ）
   if (!L.level) {
+    Sound.bgm(false);
     addLog([["bad", `ハイスクール卒業：大学からの誘いはなかった（同学年 ${fmt(rk)}位）`]]);
     L.phase = "done"; return;
   }
@@ -1570,14 +1649,15 @@ async function pathScreen(rk) {
       c = add("p-sub", `あと${LV[lv].n}年、能力を伸ばせる。<br>NBAへの道は、まだ続いている。`);
     await sleep(quick ? 60 : 350);
     await reveal(img, 400); await reveal(a, 700); await reveal(k, 900);
-    await sleep(quick ? 60 : 500); await reveal(b, 0);
-    if (lv === "D1") confetti($("pathConf"));
+    if (!quick) { Sound.drum(.8); await sleep(850); }   // 進学先の発表の前のドラムロール
+    await reveal(b, 0);
+    if (lv === "D1") { confetti($("pathConf")); Sound.rainbow(); } else if (lv === "D2") Sound.gold(); else Sound.role(true);
     await sleep(quick ? 60 : 900); await reveal(c, 600);
     btn.textContent = `${LV[lv].name}へ`;
   } else {
     const a = add("p-title", "ここでバスケを終えた"),
       b = add("p-sub", `大学からの誘いはなかった。<br>${pick(["週末は地元のストリートコートでプレーしている", "母校のミドルスクールでコーチを手伝っている", "社会人リーグでバスケを続けている", "NBAの試合は毎晩欠かさず見ている"])}`);
-    await sleep(quick ? 60 : 350); await reveal(a, 900); await reveal(b, 700);
+    await sleep(quick ? 60 : 350); Sound.bgm(false); Sound.retire(); await reveal(a, 900); await reveal(b, 700);
     btn.textContent = "結果を見る";
   }
   el.removeEventListener("click", speed);
@@ -1586,7 +1666,7 @@ async function pathScreen(rk) {
   el.classList.add("hidden");
 }
 async function afterCollege() {
-  L.rush = 0;
+  L.rush = 0; Sound.bgm(false);
   if (L.dv > CAL.draft) {
     nbaCareer(L);
     const p = L.pro, rnd = p.pickNo <= 30 ? 1 : 2, no = rnd === 1 ? p.pickNo : p.pickNo - 30;
@@ -1610,7 +1690,7 @@ async function showPro() {
   for (let i = 0; i < p.seasons.length; i++) {
     const s = p.seasons[i];
     $("proTbl").insertAdjacentHTML("beforeend", `<tr><td>${i + 1}</td><td>${s.age}</td><td>${s.team}</td><td class="r">${s.ppg.toFixed(1)}</td><td>${s.notes.join("・")}</td></tr>`);
-    if (!fast) await sleep(320);
+    if (!fast) { Sound.season(s.notes.length > 0); await sleep(320); }   // 受賞や優勝のあった年は少し派手に
   }
 }
 
@@ -1734,6 +1814,7 @@ function finish() {
   $("play").classList.add("hidden");
   $("result").classList.remove("hidden");
   window.scrollTo(0, 0);
+  Sound.stopAll(); Sound.cardIn(tier);   // 結果のカードが出る音（枠の段階で変わる）
 }
 
 /* ---------- 操作 ---------- */
@@ -1750,7 +1831,8 @@ function begin() {
   if (L.genius) addLog([["ace", "生まれつきの天才！ はじめから能力が高い"]]);
   $("start").classList.add("hidden"); $("result").classList.add("hidden"); $("play").classList.remove("hidden");
   render();
-  if (L.genius) geniusCutIn();
+  Sound.stopAll(); Sound.start();
+  if (L.genius) setTimeout(geniusCutIn, 400);
 }
 // 天才が生まれたときのカットイン（コーチの顔・虹のふち）
 async function geniusCutIn() {
@@ -1762,14 +1844,14 @@ async function geniusCutIn() {
 }
 $("go").onclick = begin;
 $("spin").onclick = step;
-$("autoBtn").onclick = () => { auto = !auto; $("autoBtn").textContent = `オート：${auto ? "ON" : "OFF"}`; if (auto) step(); };
+$("autoBtn").onclick = () => { Sound.tap(); auto = !auto; $("autoBtn").textContent = `オート：${auto ? "ON" : "OFF"}`; if (auto) step(); };
 const soundLbl = () => { $("soundBtn").textContent = `音：${Sound.muted ? "OFF" : "ON"}`; };
 $("soundBtn").onclick = () => { Sound.toggle(); soundLbl(); };
 soundLbl();
-$("skipBtn").onclick = () => { fast = true; auto = true; $("autoBtn").textContent = "オート：ON"; step(); };
+$("skipBtn").onclick = () => { Sound.tap(); Sound.stopAll(); fast = true; auto = true; $("autoBtn").textContent = "オート：ON"; step(); };
 $("choice").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  answerOffer(L, b.dataset.hs === "1");
+  answerOffer(L, b.dataset.hs === "1"); Sound.pick();
   addLog([["", `${L.team}に進学`]]);
   showChoice(false); render();
 };
