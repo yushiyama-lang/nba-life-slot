@@ -1532,11 +1532,11 @@ async function tourScreen(c) {
     $("tnLabel").textContent = "出場なし"; $("tnLine").textContent = "JVなので、最後の大会はスタンドから応援した";
     res.classList.add("on");
   } else {
-    const rows = [...lad.children]; await w(400);
-    for (let i = 0; i < n; i++) {
-      const li = rows[i]; li.classList.add("now"); Sound.cupTick(); await w(i < n - 3 ? 380 : 560); li.classList.remove("now");   // 終盤ほどじっくり
-      if (c.rd > i) { li.classList.add("win"); li.querySelector("em").textContent = "勝ち"; Sound.step(i); await w(i < n - 3 ? 140 : 260); }
-      else { li.classList.add("lose"); li.querySelector("em").textContent = "敗退"; Sound.lose(); await w(450); break; }
+    const rows = [...lad.children]; await w(600);
+    for (let i = 0; i < n; i++) {   // 1試合ずつ（ユーザーの希望で前より約1.5倍ゆっくり）
+      const li = rows[i]; li.classList.add("now"); Sound.cupTick(); await w(i < n - 3 ? 580 : 850); li.classList.remove("now");   // 終盤ほどじっくり
+      if (c.rd > i) { li.classList.add("win"); li.querySelector("em").textContent = "勝ち"; Sound.step(i); await w(i < n - 3 ? 240 : 420); }
+      else { li.classList.add("lose"); li.querySelector("em").textContent = "敗退"; Sound.lose(); await w(700); break; }
     }
     $("tnLabel").textContent = c.detail;
     $("tnLine").textContent = c.y === 11 && L.honor ? L.honor : `${CUPS[c.k].name}（${YEARS[c.y].replace(/（.*）/, "")}）`;
