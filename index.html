@@ -137,7 +137,7 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(
   background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100%;animation:rushText 1.6s linear infinite}
 .log .ace{font-weight:900;width:fit-content;background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/160px 100% repeat-x;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rushText 1.2s linear infinite}
 .log .good{color:#ffb37a}.log .bad{color:#8b93a1}.log .rush{display:block;color:var(--accent);font-size:13px;letter-spacing:0;font-weight:700;margin:0;animation:none;text-align:left}
-.choice{margin-top:10px}
+.choice{margin:10px 0 14px;scroll-margin-top:12px}
 .cbtns{display:flex;gap:8px}
 /* スカウトの人物と誘いのことば */
 .scout{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),var(--panel) 60%)}
@@ -404,11 +404,7 @@ table.s td.r,table.s th.r{text-align:right}
       <div class="plbl" id="plbl"></div>
       <div class="rush" id="rushBan">成長期 RUSH</div>
       <div class="cut" id="cut" aria-hidden="true"><div class="cut-band"><p id="cutText"></p></div></div>
-      <div class="gbox" id="gbox">
-        <div class="gtitle" id="gtitle">タップして1年を回す</div>
-        <div class="agrid" id="grid"></div>
-      </div>
-      <div class="meta" id="meta"></div>
+      <!-- 強豪からのスカウトの選択（スマホで選びやすいよう、能力値の枠より上に出す） -->
       <div id="choice" class="choice hidden">
         <div class="scout"><span class="scout-img" role="img" aria-label="スカウト"></span>
           <div class="scout-copy"><p class="sk" id="scoutKicker"></p><p class="st" id="scoutTitle"></p><p class="ss" id="scoutSay"></p></div></div>
@@ -417,6 +413,11 @@ table.s td.r,table.s th.r{text-align:right}
           <button data-hs="0">地元の公立ハイスクール<small>試合に出やすい</small></button>
         </div>
       </div>
+      <div class="gbox" id="gbox">
+        <div class="gtitle" id="gtitle">タップして1年を回す</div>
+        <div class="agrid" id="grid"></div>
+      </div>
+      <div class="meta" id="meta"></div>
       <div class="bottom">
         <div class="tot"><div class="muted">総合</div><b id="tot">-</b></div>
         <button class="spinbtn" id="spin">回す</button>
@@ -1532,6 +1533,7 @@ function showChoice(on) {
     b.innerHTML = fimg(imgs[1]) + (ms ? "ミドルスクールのバスケ部<small>いつもの仲間と</small>" : "地元の公立ハイスクール<small>試合に出やすい</small>");
   }
   if (on) auto = false, fast = false, $("autoBtn").textContent = "オート：OFF";
+  if (on) requestAnimationFrame(() => $("choice").scrollIntoView({ behavior: "smooth", block: "start" }));   // 選択の欄が画面に入るように
 }
 async function afterHS() {
   recruit(L);
