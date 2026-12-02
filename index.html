@@ -1,0 +1,1625 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA人生スロット</title>
+<style>
+:root{--bg:#0b0c0f;--panel:#15171c;--panel2:#1c1f26;--line:#2a2e38;--text:#eef0f4;--sub:#9aa1ad;--accent:#ff7a1a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Meiryo","Yu Gothic",sans-serif}
+body{background:transparent}
+/* 画面全体の背景：星条旗を薄く（上ほど見えて、下に行くほど暗く消える） */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(images/bg-flag.png) center top/cover no-repeat;opacity:.16;-webkit-mask:linear-gradient(#000 0%,#000 30%,transparent 85%);mask:linear-gradient(#000 0%,#000 30%,transparent 85%);pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:30px;margin:8px 0 4px;letter-spacing:.04em;font-weight:900}
+h1 span{color:var(--accent)}
+.kicker{color:var(--sub);font-size:13px}
+.lead{color:var(--sub);font-size:14px;margin:6px 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+label.f{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg button{flex:1 0 auto;min-width:56px;padding:10px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2)}
+.seg button.on{border-color:var(--accent);background:#2a1a0e;color:#ffb37a}
+.big{width:100%;padding:16px;border:none;border-radius:10px;background:var(--accent);color:#111;font-weight:900;font-size:18px;margin-top:16px}
+.big:disabled{opacity:.5;cursor:default}
+.sub-btn{padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px}
+.row{display:flex;gap:8px;align-items:center}
+.muted{color:var(--sub);font-size:13px}
+.hidden{display:none!important}
+/* プレイ画面 */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.year{font-size:24px;font-weight:900}
+.team{color:var(--sub);font-size:13px}
+.rank{text-align:right}
+.rank b{font-size:26px;color:#f5b82e;font-weight:900}
+/* 学年の進み具合 */
+.prog{display:grid;gap:3px;margin:12px 0 2px}
+.prog i{height:5px;border-radius:2px;background:#262a33}
+.prog i.now{background:#eef0f4}
+.prog i.c0{background:#5c6270}.prog i.c1{background:#cfd4dc}.prog i.c2{background:#2f7cf6}.prog i.c3{background:#22a862}.prog i.c4{background:#e23c3c}.prog i.c5{background:#f5b82e}
+.prog i.c6{background:linear-gradient(90deg,#ff4d4d,#ffe14d,#3ddc84,#3da5ff,#a86bff)}
+.plbl{display:flex;font-size:11px;color:#6b7280;margin-bottom:10px}
+/* 能力カード（3×2） */
+.gbox{border:1px solid #3a3426;border-radius:12px;padding:10px 12px 12px;background:#101319;cursor:pointer}
+.gtitle{text-align:center;font-size:13px;font-weight:700;color:#d9c08a;letter-spacing:.12em;padding-bottom:8px;border-bottom:1px solid #2a2e38;margin-bottom:10px}
+.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.agrid>div,.an{min-width:0}
+@media (max-width:420px){
+  .agrid{gap:10px 6px}.gbox{padding:8px}
+  /* スマホ幅：能力名を略さず出すため、能力名を上の行、ランクと数値を下の行に分ける */
+  .agrid .ah{flex-direction:column;align-items:flex-start;gap:0}
+  .an{font-size:11px;letter-spacing:-.03em;max-width:100%}.an em{display:none}
+  .ag b{font-size:15px}.ag span{font-size:13px}
+  .box{height:80px}.box .v{font-size:30px}
+  .spinbtn{width:96px;height:96px;font-size:20px}.tot b{font-size:34px}.rank b{font-size:20px}
+}
+.ah{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:5px;gap:4px}
+.an{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
+.an em{font-style:normal;font-size:10px;border:1px solid #d9c08a;color:#d9c08a;border-radius:3px;padding:0 3px;margin-left:3px}
+.an em.weak{border-color:#6b7280;color:#9aa1ad}
+.ag{white-space:nowrap;font-weight:900}
+.ag b{font-size:20px;margin-right:3px}
+.ag span{font-size:16px}
+.box{height:104px;border-radius:8px;border:1px solid #262a33;background:linear-gradient(#161b25,#0b0d11);display:flex;align-items:center;justify-content:center;transition:border-color .15s,box-shadow .15s}
+.box .v{font-size:40px;font-weight:900;color:#3a4150;font-family:"Arial Black","Helvetica Neue",sans-serif}
+.box.b0 .v{color:#596070}
+.box.b1 .v{color:#eef0f4}
+.box.b2{border-color:#2f7cf6;box-shadow:0 0 12px #2f7cf655}.box.b2 .v{color:#4b93ff;text-shadow:0 0 14px #2f7cf6}
+.box.b3{border-color:#22a862;box-shadow:0 0 12px #22a86255}.box.b3 .v{color:#36d17e;text-shadow:0 0 14px #22a862}
+.box.b4{border-color:#e23c3c;box-shadow:0 0 14px #e23c3c66}.box.b4 .v{color:#ff5a5a;text-shadow:0 0 14px #e23c3c}
+.box.b5{border-color:#f5b82e;box-shadow:0 0 18px #f5b82e88}.box.b5 .v{color:#ffd35a;text-shadow:0 0 16px #f5b82e}
+/* 虹が出た枠は、枠も虹色（虹が流れ、外側の光も色が変わる） */
+.box.b6{border:3px solid transparent;
+  background:linear-gradient(#161b25,#0b0d11) padding-box,linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100% border-box;
+  animation:rushRim 1.2s linear infinite}.box.b6 .v{background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vb{height:3px;background:#20242c;margin-top:6px;border-radius:2px}
+.vb i{display:block;height:100%;background:#9aa1ad;border-radius:2px;transition:width .4s}
+/* 下の段：総合・回す・順位 */
+.bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:18px}
+/* 画面の高さが足りないとき（スマホのブラウザやClaudeの画面の中）も「回す」が隠れないよう、総合・回す・順位の行を画面の下に貼り付ける */
+.bottom{position:sticky;bottom:0;z-index:6;margin-inline:-16px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to bottom,transparent,var(--panel) 18px);border-radius:0 0 12px 12px}
+@media (max-height:720px){.spinbtn{width:84px;height:84px;font-size:18px}.bottom{margin-top:10px}
+  .box{height:66px}.box .v{font-size:28px}.tot b{font-size:30px}}
+.tot b{font-size:42px;font-weight:900;line-height:1}
+/* 回すボタン：バスケットボールの上に「回す」 */
+.spinbtn{width:112px;height:112px;border-radius:50%;border:none;padding:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23231108' stroke-width='3.2'%3E%3Cpath d='M50 0V100M0 50H100'/%3E%3Cpath d='M17 9C32 26 32 74 17 91'/%3E%3Cpath d='M83 9C68 26 68 74 83 91'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat,
+    radial-gradient(circle at 35% 28%,#ffad5e,#ef6a10 58%,#a8420a);
+  color:#fff;font-size:26px;font-weight:900;letter-spacing:.04em;
+  box-shadow:0 6px 0 #6b2a06,0 0 24px #ff7a1a55;
+  text-shadow:-2px -2px 0 #231108,2px -2px 0 #231108,-2px 2px 0 #231108,2px 2px 0 #231108,0 3px 6px #000a}
+.spinbtn:active{transform:translateY(3px);box-shadow:0 3px 0 #6b2a06}
+.spinbtn:disabled{filter:grayscale(.5) brightness(.8);cursor:default}
+.t0{background:#3a3f4a;color:#c9ced8}.t1{background:#e6e9ef;color:#111}.t2{background:#2f7cf6;color:#fff}.t3{background:#22a862;color:#fff}
+.t4{background:#e23c3c;color:#fff}.t5{background:#f5b82e;color:#111;box-shadow:0 0 12px #f5b82e88}
+.t6{background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff);color:#111;box-shadow:0 0 16px #fff6}
+.abil{display:grid;grid-template-columns:88px 1fr 34px 22px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.bar{height:10px;background:#252931;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:#d9dde5;border-radius:5px;transition:width .4s}
+.gr{font-weight:900;text-align:center}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--sub);margin-top:8px}
+.meta b{color:var(--text)}
+.rush{display:none;text-align:center;font-weight:900;font-size:20px;color:var(--accent);letter-spacing:.2em;margin:4px 0}
+.rush.on{display:block;animation:blink .5s steps(2) infinite}
+/* 「成長期 RUSH」の文字も虹色（虹が流れながら点滅） */
+#rushBan.on{width:fit-content;margin-inline:auto;
+  background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/160px 100% repeat-x;
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px #ffffff55);
+  animation:blink .5s steps(2) infinite,rushText 1.2s linear infinite}
+@keyframes rushText{to{background-position:-160px 0}}
+#rushBan .rr{font-size:13px;letter-spacing:.05em;margin-left:10px}
+/* 成長期RUSHの年は、能力の枠を虹色に光らせる（虹が流れ、外側の光も色が変わる） */
+#rushBan.on ~ .gbox{border:3px solid transparent;margin:-2px;
+  background:linear-gradient(#101319,#101319) padding-box,linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100% border-box;
+  animation:rushRim 1.2s linear infinite}
+/* コーチのカットインが出た年は、その色（赤・金・虹）の枠にする（数値が止まりきるまで）。RUSH中はRUSHの虹枠を優先（ユーザーの希望） */
+#rushBan:not(.on) ~ #gbox[data-cut="4"]{border:3px solid #e23c3c;margin:-2px;background:#101319;animation:cutRim .8s ease-in-out infinite;--rc:#e23c3c}
+#rushBan:not(.on) ~ #gbox[data-cut="5"]{border:3px solid #f5b82e;margin:-2px;background:#101319;animation:cutRim .8s ease-in-out infinite;--rc:#f5b82e}
+#rushBan:not(.on) ~ #gbox[data-cut="6"]{border:3px solid transparent;margin:-2px;
+  background:linear-gradient(#101319,#101319) padding-box,linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100% border-box;
+  animation:rushRim .9s linear infinite}
+@keyframes cutRim{0%,100%{box-shadow:0 0 10px color-mix(in srgb,var(--rc) 55%,transparent)}50%{box-shadow:0 0 26px var(--rc)}}
+@keyframes rushRim{
+  0%{background-position:0 0,0 0;box-shadow:0 0 18px #ff4d4d88}
+  33%{box-shadow:0 0 18px #ffe14d88}
+  66%{box-shadow:0 0 18px #3da5ff88}
+  100%{background-position:0 0,-200% 0;box-shadow:0 0 18px #ff4d4d88}}
+@keyframes blink{50%{opacity:.35}}
+.log{max-height:180px;overflow:auto;font-size:13px;line-height:1.7}
+.log div{border-bottom:1px solid #20232b;padding:2px 0}
+.meta .gen{font-weight:900;color:#fff;padding:0 8px;border-radius:999px;text-shadow:0 1px 2px #000;
+  background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100%;animation:rushText 1.6s linear infinite}
+.log .ace{font-weight:900;width:fit-content;background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/160px 100% repeat-x;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rushText 1.2s linear infinite}
+.log .good{color:#ffb37a}.log .bad{color:#8b93a1}.log .rush{display:block;color:var(--accent);font-size:13px;letter-spacing:0;font-weight:700;margin:0;animation:none;text-align:left}
+.choice{margin-top:10px}
+.cbtns{display:flex;gap:8px}
+/* スカウトの人物と誘いのことば */
+.scout{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),var(--panel) 60%)}
+.scout-img{flex:none;width:min(34%,140px);aspect-ratio:1;border-radius:10px;background:#111 url(images/scout.webp) 52% 18%/cover no-repeat;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,transparent)}
+.scout-copy{min-width:0}
+.scout-copy p{margin:0}
+.scout .sk{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--accent);color:#1a0d02;font-size:12px;font-weight:800}
+.scout .st{margin-top:6px!important;font-size:clamp(16px,4.6vw,20px);font-weight:900;line-height:1.3}
+.scout .ss{margin-top:6px!important;color:var(--sub);font-size:13px;line-height:1.5}
+.choice button{flex:1;padding:14px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:700}
+.choice small{display:block;color:var(--sub);font-weight:400;font-size:12px;margin-top:4px}
+/* 結果画面：NBAの最終キャリア */
+.career{margin-top:12px;padding:12px;border-radius:12px;border:1px solid #c9a22755;background:linear-gradient(160deg,#2a220d,var(--panel) 55%)}
+.career-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-weight:900;font-size:15px;margin-bottom:10px}
+.career-h span{font-weight:400;font-size:12px;color:var(--sub)}
+.cstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cstats div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
+.cstats b{display:block;font-size:20px;font-weight:900;color:#ffd45a;line-height:1.2}
+.cstats span{font-size:11px;color:var(--sub)}
+.rings{margin-top:10px;padding:10px;border-radius:10px;background:radial-gradient(ellipse at 50% 100%,#c9a22740,transparent 70%),#15120a;border:1px solid #c9a22766}
+.rings-h{font-weight:900;color:#ffd45a;font-size:14px;margin-bottom:6px;text-align:center}
+.rings-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px}
+.rings figure{margin:0;text-align:center}
+.rings img{display:block;height:64px;width:auto;filter:drop-shadow(0 0 8px #ffd45a66)}
+.rings figcaption{font-size:10px;color:var(--sub);margin-top:2px}
+.awards{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.awards span{padding:3px 10px;border-radius:99px;background:#c9a227;color:#1a1300;font-size:12px;font-weight:800}
+.teams{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:10px;font-size:12px;color:var(--sub)}
+.teams b{color:var(--text);margin-right:4px}
+.teams i{font-style:normal;color:var(--sub)}
+.seasons{margin-top:10px}
+.seasons summary{cursor:pointer;font-size:13px;color:#7fd1ff}
+.stbl{margin-top:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.seasons .s{font-size:12px;white-space:nowrap}
+.seasons .s td,.seasons .s th{padding:4px 5px}
+/* 結果画面の大会の記録 */
+.cups{margin-top:12px;display:grid;gap:6px}
+.cup{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
+.cup span{flex:none;width:7.5em;color:var(--sub);font-size:12px}
+.cup b{font-weight:700;min-width:0}
+.cup.good b{color:#7fd1ff}
+.cup.win{border-color:#c9a227}.cup.win b{color:#ffd45a}
+/* 大会の記録の横のチームでの立ち位置（ハイスクール） */
+.cup .rl{margin-left:auto;flex:none;align-self:center;font-style:normal;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.cup .r-ace{color:#fff;border-color:transparent;background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100%;text-shadow:0 1px 2px #000;animation:rushText 1.6s linear infinite}
+.cup .r-star{color:#ffd35a}.cup .r-bench{color:#7fd1ff}.cup .r-jv,.cup .r-out{color:#8b93a1}
+/* コーチのカットイン */
+.cut{position:fixed;inset:0;z-index:60;display:flex;align-items:center;pointer-events:none;visibility:hidden;--cc:#ff5a4d}
+.cut[data-t="5"]{--cc:#ffc845}.cut[data-t="6"]{--cc:#d9a7ff}
+.cut::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--cc) 35%,transparent),rgba(0,0,0,.55) 70%);opacity:0}
+.cut-band{position:relative;width:100%;height:min(52vw,230px);background:#000 url(images/coach.webp) 42% 22%/cover no-repeat;transform:skewY(-5deg) translateX(-110%);border-block:4px solid var(--cc);box-shadow:0 0 40px var(--cc);overflow:hidden}
+.cut[data-t="6"] .cut-band{border-image:linear-gradient(90deg,#ff5a5a,#ffc845,#5aff8a,#5ac8ff,#c45aff) 1}
+.cut-band::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 35%,rgba(0,0,0,.75) 75%)}
+.cut-band p{position:absolute;right:5%;top:50%;z-index:1;margin:0;transform:translateY(-50%) skewY(5deg);max-width:55%;text-align:right;white-space:pre-line;word-break:keep-all;font-size:clamp(22px,7vw,40px);font-weight:900;line-height:1.15;color:#fff;text-shadow:0 0 14px var(--cc),0 2px 0 #000,0 0 2px #000}
+/* ドラフトで指名されたとき：ドラフト会場の絵で長めに出す */
+.cut.draft{--cc:#ffc845}
+.cut.draft .cut-band{height:min(62vw,290px);background-image:url(images/nba.webp);background-position:50% 40%}
+.cut.draft .cut-band p{font-size:clamp(26px,8vw,44px);max-width:62%}
+.cut.draft .cut-band p small{display:block;font-size:.5em;line-height:1.35;word-break:normal}
+.cut.draft.go::before{animation-duration:2.6s}
+.cut.draft.go .cut-band{animation-duration:2.6s}
+.cut.go{visibility:visible}
+.cut.go::before{animation:cutBg 1.25s ease forwards}
+.cut.go .cut-band{animation:cutIn 1.25s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes cutIn{0%{transform:skewY(-5deg) translateX(-110%)}18%{transform:skewY(-5deg) translateX(0)}80%{transform:skewY(-5deg) translateX(2%);opacity:1}100%{transform:skewY(-5deg) translateX(110%);opacity:0}}
+@keyframes cutBg{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
+/* 復活の演出 */
+.box.dying{animation:rvDie .56s ease forwards}
+@keyframes rvDie{0%{filter:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}100%{filter:grayscale(1) brightness(.3);transform:scale(.94)}}
+.box.land{animation:rvLand .6s cubic-bezier(.2,1.6,.3,1)}
+/* 金・虹の枠がゆっくり止まる間：白く脈打つ */
+.box.reach{border-color:#fff;animation:reachPulse .35s ease-in-out infinite alternate}
+@keyframes reachPulse{from{box-shadow:0 0 6px #ffffff55}to{box-shadow:0 0 24px #ffffffcc;transform:scale(1.03)}}
+@keyframes rvLand{0%{transform:scale(1.8);filter:brightness(3)}100%{transform:none;filter:none}}
+.rv{position:fixed;inset:0;z-index:70;pointer-events:none;visibility:hidden;overflow:hidden}
+.rv.crt,.rv.boom{visibility:visible}
+.rv.crt{background:#000}
+.rv-line{position:absolute;left:0;right:0;top:0;bottom:0;background:#fff;opacity:0}
+.rv.crt .rv-line{animation:rvCrt .45s ease-in forwards}
+@keyframes rvCrt{0%{opacity:.95;transform:scale(1,1)}55%{opacity:1;transform:scale(1,.004)}100%{opacity:1;transform:scale(0,.004)}}
+.rv-flash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,#fff 0 20%,transparent 70%),linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff)}
+.rv.boom .rv-flash{animation:rvFlash 1.1s ease-out forwards}
+@keyframes rvFlash{0%{opacity:1}100%{opacity:0}}
+#rvParts i{position:absolute;width:7px;height:7px;margin:-3px;border-radius:50%;opacity:0}
+.rv.boom #rvParts i{animation:rvPart 1.5s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes rvPart{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
+.rv-word{position:absolute;left:0;right:0;top:38%;text-align:center;opacity:0}
+.rv-word b{display:block;font-size:clamp(64px,22vw,120px);font-weight:900;line-height:1;letter-spacing:.1em;
+  background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 22px #ffffffaa)}
+.rv-word span{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:999px;background:#000c;font-size:18px;font-weight:900;color:#fff}
+.rv.boom .rv-word{animation:rvWord 2.3s ease forwards}
+@keyframes rvWord{0%{opacity:0;transform:scale(2.4)}12%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.1)}}
+body.shake .wrap{animation:rvShake .5s linear}
+@keyframes rvShake{0%,100%{transform:none}15%{transform:translate(-8px,4px)}30%{transform:translate(7px,-6px)}45%{transform:translate(-6px,-3px)}60%{transform:translate(5px,5px)}80%{transform:translate(-2px,2px)}}
+/* 結果画面の六角形のグラフ */
+.radar{display:block;width:100%;max-width:380px;margin:14px auto 0}
+/* 進路の画面（ハイスクール卒業時） */
+.path-k{margin:0;text-align:center;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.08em}
+.path-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.pv{opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s}
+.pv.on{opacity:1;transform:none}
+.p-scout{width:min(70vw,260px);aspect-ratio:16/9;border-radius:12px;background:#000 url(images/scout.webp) 50% 30%/cover no-repeat;border:1px solid #3a3f4a;box-shadow:0 8px 24px #000a}
+.p-title{font-size:clamp(24px,7vw,32px);font-weight:900;color:#fff;letter-spacing:.06em}
+.p-kick{font-size:13px;font-weight:700;color:var(--sub)}
+.p-lv{font-size:clamp(26px,8vw,38px);font-weight:900;padding:6px 18px;border-radius:12px;border:2px solid currentColor;transform:scale(1.6)}
+.p-lv.on{animation:tnPop .5s cubic-bezier(.2,1.6,.3,1) forwards}
+.p-lv.lv-D1{color:#fff;border-color:transparent;background:linear-gradient(#0b0d14,#0b0d14) padding-box,linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100% border-box;
+  text-shadow:0 0 16px #ffffffaa;box-shadow:0 0 30px #a86bff66}
+.p-lv.lv-D1.on{animation:tnPop .5s cubic-bezier(.2,1.6,.3,1) forwards,rushRim 1.2s linear infinite}
+.p-lv.lv-D2{color:#ffd35a;text-shadow:0 0 18px #f5b82e;box-shadow:0 0 24px #f5b82e55}
+.p-lv.lv-D3{color:#7fd1ff;box-shadow:0 0 18px #3da5ff44}
+.p-lv.lv-JUCO{color:#d6deef}
+.p-sub{font-size:15px;line-height:1.7;color:#d6deef;font-weight:700}
+/* 大会の画面 */
+.tour{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;background:radial-gradient(circle at 50% 30%,#1c2440,#05070c 70%);overflow:hidden}
+.tour.hidden{display:none}
+.tn-in{width:100%;max-width:480px;display:flex;flex-direction:column;gap:16px;padding:max(28px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom))}
+.tn-head{text-align:center;display:flex;flex-direction:column;gap:4px}
+.tn-head span{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.08em}
+.tn-head h2{margin:0;font-size:clamp(22px,6.6vw,28px);font-weight:900;letter-spacing:.06em;color:#fff}
+.tn-roster{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.tn-roster[hidden],.tn-lad[hidden]{display:none}
+.tn-roster p{margin:0;color:var(--sub);font-weight:700;letter-spacing:.2em}
+.tn-roster b{font-size:clamp(34px,11vw,52px);font-weight:900;color:#fff}
+.tn-roster[data-r="ace"] b{background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px #ffffff88);animation:tnPop .4s cubic-bezier(.2,1.6,.3,1),rushText 1.2s linear infinite}
+.tn-roster[data-r="star"] b{color:#ffd35a;text-shadow:0 0 24px #f5b82e;animation:tnPop .4s cubic-bezier(.2,1.6,.3,1)}
+.tn-roster[data-r="bench"] b{color:#7fd1ff;text-shadow:0 0 18px #3da5ff;animation:tnPop .4s cubic-bezier(.2,1.6,.3,1)}
+.tn-roster[data-r="jv"] b,.tn-roster[data-r="out"] b{color:#9aa1ad;animation:tnPop .4s ease}
+.tn-lad{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:flex;flex-direction:column-reverse;justify-content:center;gap:clamp(3px,.7vh,6px)}
+.tn-lad li{--c:#8d9bb8;display:grid;grid-template-columns:1fr auto;align-items:center;height:clamp(26px,4.4vh,38px);flex:none;padding:0 14px;border-radius:7px;font-size:13px;font-weight:700;color:#7f8cab;border:1px solid #9ebae438;background:#0a1428aa;transition:border-color .2s,color .2s,background .2s}
+.tn-lad li em{font-style:normal;font-size:12px;font-weight:900;letter-spacing:.1em;opacity:0}
+.tn-lad li.now{color:#fff;border-color:#fff;box-shadow:0 0 16px #ffffff80;animation:blink .5s ease-in-out infinite}
+.tn-lad li.win{color:#fff;border-color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 26%,transparent),#0a1428aa);box-shadow:0 0 12px color-mix(in srgb,var(--c) 45%,transparent)}
+.tn-lad li.win em{opacity:1;color:var(--c)}
+.tn-lad li.lose{color:#aab4cc;border-color:#56658a;background:#1e2436cc}
+.tn-lad li.lose em{opacity:1;color:#aab4cc}
+.tn-lad li[data-d="1"]{--c:#3da5ff}.tn-lad li[data-d="2"]{--c:#3ddc84}.tn-lad li[data-d="3"]{--c:#f5b82e}
+.tn-lad li[data-d="4"]{--c:#fff}
+.tn-lad li.win[data-d="4"]{border-image:linear-gradient(90deg,#ff4d4d,#ffe14d,#3ddc84,#3da5ff,#a86bff) 1;border-radius:0}
+.tn-res{text-align:center;min-height:72px;display:flex;flex-direction:column;gap:6px;justify-content:center;opacity:0;transform:scale(1.25);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.3,1)}
+.tn-res.on{opacity:1;transform:none}
+.tn-res b{font-size:clamp(24px,7.4vw,32px);font-weight:900;color:#fff}
+.tn-res.gold b{color:#ffd35a;text-shadow:0 0 18px #f5b82ecc}
+.tn-res.top b{background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #2a1700) drop-shadow(0 0 16px #ffbe3ccc)}
+.tn-res small{font-size:13px;font-weight:700;color:#d6deef}
+.tour .big{margin-top:0}
+.tn-conf{position:absolute;inset:0;pointer-events:none}
+.tn-conf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:tnFall linear forwards}
+@keyframes tnFall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.2}}
+@keyframes tnPop{0%{transform:scale(1.6);opacity:0}100%{transform:none;opacity:1}}
+.choice .fimg{display:block;aspect-ratio:4/3;margin:-6px -2px 10px;border-radius:7px;background:linear-gradient(160deg,#1d2230,#0c0f16) center/cover no-repeat;border:1px solid var(--line)}
+table.s{width:100%;border-collapse:collapse;font-size:13px}
+table.s th,table.s td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}
+table.s td.r,table.s th.r{text-align:right}
+/* 結果 */
+.card{background:linear-gradient(160deg,#1a1d24,#101216);border:1px solid #3a3f4a;border-radius:14px;padding:18px}
+.card .title{color:var(--accent);font-weight:900;font-size:14px}
+.card .nm{font-size:24px;font-weight:900;margin:2px 0}
+/* 結果のカード（トレーディングカード風） */
+.photo{position:relative;margin:8px auto 10px;border-radius:12px;overflow:hidden;width:100%;max-width:340px;aspect-ratio:5/7;
+  padding:7px;background:linear-gradient(135deg,var(--tc),#111 45%,var(--tj) 100%);box-shadow:0 10px 30px #000a}
+.photo .in{position:relative;width:100%;height:100%;border-radius:7px;overflow:hidden;border:2px solid var(--tj)}
+.photo svg{display:block;width:100%;height:100%}
+.photo .pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo-cap{position:absolute;left:0;right:0;bottom:0;padding:16px 14px 10px 14px;background:linear-gradient(100deg,var(--tc) 0 70%,transparent 70.2%);clip-path:polygon(0 18%,100% 0,100% 100%,0 100%)}
+.photo-cap::before{content:"";position:absolute;inset:0;background:linear-gradient(#0000,#0008);z-index:-1}
+.photo-cap .title{color:#fff;opacity:.85;font-size:12px}
+.photo-cap .nm{color:#fff;font-size:22px;text-shadow:0 2px 6px #0009;margin:0}
+.photo-cap .tm{color:#fff;opacity:.8;font-size:11px;margin-top:2px}
+.photo-num{position:absolute;top:10px;right:10px;font-weight:900;font-size:14px;color:#111;background:var(--tj);border-radius:4px;padding:2px 8px}
+.photo-rk{position:absolute;top:10px;left:10px;font-weight:900;font-size:11px;color:#fff;background:#000a;border:1px solid var(--tj);border-radius:4px;padding:2px 6px}
+.card .reach{font-size:20px;font-weight:900;margin:12px 0 4px}
+.card .score{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}
+.card .score b{font-size:40px}
+.ladder{display:flex;gap:3px;margin:10px 0}
+.ladder i{flex:1;height:6px;border-radius:3px;background:#2a2e38}
+.ladder i.on{background:var(--accent)}
+.foot{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+/* モーダル */
+/* 確率と出典（読みやすさ重視：上に固定の見出しと閉じるボタン、項目ごとのカード、表は横にはみ出したら表だけスクロール）
+   ※中の枠は .box にしない（能力のスロットの .box と名前がぶつかって、高さ104px・横並びになり崩れていた） */
+.modal{position:fixed;inset:0;background:#000c;display:flex;align-items:flex-start;justify-content:center;padding:16px 12px 40px;overflow:auto;z-index:80;-webkit-overflow-scrolling:touch}
+.modal .mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:640px;width:100%;overflow:clip}
+.modal .mhead{position:sticky;top:-16px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#191c23f2;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.modal h2{font-size:18px;margin:0}
+.modal .mbody{padding:6px 16px 20px}
+.modal .lead{font-size:14px;color:#d6deef;line-height:1.8;margin:12px 0 4px}
+.modal .sec{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin-top:14px}
+.modal h3{font-size:15px;margin:0 0 8px;padding-left:10px;border-left:4px solid var(--accent);line-height:1.3}
+.modal p{font-size:13.5px;color:#c4cad6;line-height:1.8;margin:8px 0 0}
+.modal p b{color:#fff}
+.modal ul{margin:8px 0 0;padding-left:1.2em;font-size:13.5px;color:#c4cad6;line-height:1.8}
+.modal ul b{color:#fff}
+.modal a{color:#ffb37a}
+.modal .tw{overflow-x:auto;margin-top:4px}
+.modal table.s{font-size:13px;min-width:100%}
+.modal table.s th{color:var(--sub);font-weight:700;font-size:12px;background:#ffffff08}
+.modal table.s td,.modal table.s th{padding:7px 8px;vertical-align:top}
+.modal table.s tr:nth-child(even) td{background:#ffffff05}
+.modal table.s th.r,.modal table.s td.r{white-space:nowrap}
+@media (max-width:420px){.modal .mbody{padding:4px 10px 16px}.modal .sec{padding:12px 10px 10px}.modal table.s td,.modal table.s th{padding:6px 4px}.modal table.s{font-size:12.5px}}
+.modal .rb{background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+.modal .gd{color:#ffd35a;font-weight:900}
+.chip{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- はじめの画面 -->
+  <section id="start">
+    <div class="kicker">同学年のアメリカのハイスクールバスケ選手 約140,000人</div>
+    <h1><span>NBA</span>人生スロット</h1>
+    <div class="lead">確率は現実の目安どおり。NBAドラフトで指名されるのは約2,800人に1人。</div>
+    <div class="panel">
+      <label class="f" for="nm">選手の名前</label>
+      <input id="nm" type="text" maxlength="12" placeholder="空欄ならランダムで名前が付きます">
+      <div class="muted" style="margin-top:14px">ポジション</div>
+      <div class="seg" id="posSeg"></div>
+      <button class="big" id="go" disabled>確率を計算中…</button>
+      <div class="muted" id="lifeNo" style="text-align:center;margin-top:8px"></div>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <button class="sub-btn" data-rules>確率と出典</button>
+      <span class="muted" id="best"></span>
+    </div>
+  </section>
+
+  <!-- プレイ画面 -->
+  <section id="play" class="hidden">
+    <div class="panel">
+      <div class="head">
+        <div>
+          <div class="year" id="yr"></div>
+          <div class="team" id="team"></div>
+        </div>
+      </div>
+      <div class="prog" id="prog"></div>
+      <div class="plbl" id="plbl"></div>
+      <div class="rush" id="rushBan">成長期 RUSH</div>
+      <div class="cut" id="cut" aria-hidden="true"><div class="cut-band"><p id="cutText"></p></div></div>
+      <div class="gbox" id="gbox">
+        <div class="gtitle" id="gtitle">タップして1年を回す</div>
+        <div class="agrid" id="grid"></div>
+      </div>
+      <div class="meta" id="meta"></div>
+      <div id="choice" class="choice hidden">
+        <div class="scout"><span class="scout-img" role="img" aria-label="スカウト"></span>
+          <div class="scout-copy"><p class="sk" id="scoutKicker"></p><p class="st" id="scoutTitle"></p><p class="ss" id="scoutSay"></p></div></div>
+        <div class="cbtns">
+          <button data-hs="1">強豪プレップスクール<small>伸びやすい・試合に出にくい</small></button>
+          <button data-hs="0">地元の公立ハイスクール<small>試合に出やすい</small></button>
+        </div>
+      </div>
+      <div class="bottom">
+        <div class="tot"><div class="muted">総合</div><b id="tot">-</b></div>
+        <button class="spinbtn" id="spin">回す</button>
+        <div class="rank"><div class="muted" id="rankLbl">同学年 140,000人中</div><b id="rk">-</b><span class="muted"> 位</span></div>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <button class="sub-btn" id="autoBtn">オート：OFF</button>
+        <button class="sub-btn" id="skipBtn">最後までとばす</button>
+      </div>
+    </div>
+    <div class="panel" id="proPanel" style="display:none">
+      <div style="font-weight:900;margin-bottom:6px" id="proHead">NBAキャリア</div>
+      <table class="s" id="proTbl"></table>
+    </div>
+    <div class="panel"><div class="log" id="log"></div></div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="result" class="hidden">
+    <div class="card" id="card"></div>
+    <button class="big" id="again">もう一度生きる</button>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="sub-btn" data-rules>確率と出典</button></div>
+  </section>
+</div>
+
+<!-- 復活の演出（画面が切れる → 虹の大爆発） -->
+<div class="rv" id="rv" aria-hidden="true">
+  <div class="rv-line"></div>
+  <div class="rv-flash"></div>
+  <div id="rvParts"></div>
+  <div class="rv-word"><b>復活</b><span id="rvSub"></span></div>
+</div>
+
+<!-- 進路の画面（ハイスクール卒業時） -->
+<div class="tour path hidden" id="path">
+  <div class="tn-in">
+    <p class="path-k" id="pathK">進路</p>
+    <div class="path-body" id="pathBody"></div>
+    <button class="big" id="pathBtn" hidden>次へ</button>
+  </div>
+  <div class="tn-conf" id="pathConf"></div>
+</div>
+
+<!-- 大会の画面（各学校の最後の大会） -->
+<div class="tour hidden" id="tour">
+  <div class="tn-in">
+    <header class="tn-head"><span id="tnStage"></span><h2 id="tnTitle"></h2><span id="tnTeam"></span></header>
+    <div class="tn-roster" id="tnRoster" hidden><p>ロスター発表</p><b id="tnRole">?</b></div>
+    <ol class="tn-lad" id="tnLad"></ol>
+    <div class="tn-res" id="tnRes"><b id="tnLabel"></b><small id="tnLine"></small></div>
+    <button class="big" id="tnBtn" hidden>次へ</button>
+  </div>
+  <div class="tn-conf" id="tnConf"></div>
+</div>
+
+<!-- 確率と出典 -->
+<div class="modal hidden" id="rules">
+  <div class="mbox">
+    <div class="mhead"><h2>確率と出典</h2><button class="sub-btn" id="closeRules">閉じる</button></div>
+    <div class="mbody">
+    <p class="lead">アメリカでハイスクールのバスケを最終学年まで続けた同学年 <b>約140,000人</b>の1人として、1年生から12年生まで毎年1回、6つの能力のスロットを回します。確率はすべて現実の目安に合わせてあり、操作で結果は変わりません。</p>
+
+    <div class="sec">
+      <h3>学校の流れ</h3>
+      <ul>
+        <li><b>エレメンタリー</b>（1〜5年生）→ <b>ミドルスクール</b>（6〜8年生）→ <b>ハイスクール</b>（9〜12年生）</li>
+        <li>大学からの誘いがあれば大学（NCAA D1〜D3は4年、短大JUCOは2年）でも回し、その後にNBAドラフトがあります。</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>スロットの色と伸び</h3>
+      <div class="tw"><table class="s" id="tierTbl"></table></div>
+      <p>出やすさは1つの枠あたりの基本の値です。<b>素質</b>・<b>成長期RUSH</b>・<b>所属チーム</b>・<b>得意と苦手</b>・<b>身長</b>で、上の色が出やすくなったり出にくくなったりします。身長が高いほどディフェンスとリバウンドが伸びやすく、ハンドリングは少し伸びにくくなります。能力値の上限は99です。</p>
+    </div>
+
+    <div class="sec">
+      <h3>素質（設定）の出やすさ</h3>
+      <div class="tw"><table class="s" id="talTbl"></table></div>
+      <p>成長の型は 早熟25%・普通50%・晩成25%。成長期RUSHが来やすい時期が変わります。</p>
+    </div>
+
+    <div class="sec">
+      <h3>特別な出来事</h3>
+      <ul>
+        <li><span class="rb">生まれつきの天才</span>：<b>100人に1人</b>。はじめの能力値が高く（ふつうは各3〜8、天才は各15〜25）、苦手な能力がありません。</li>
+        <li><span class="rb">成長期RUSH</span>：金と虹が出やすくなる年。枠と文字が虹色に光ります。突入しやすさは成長の型と学年で変わり（早熟は5・6年生、普通は7〜9年生、晩成は10〜12年生が最も入りやすい）、一度入ると次の年は<b>継続率60%</b>で続きます（最大4年目まで）。突入率と継続率は野球人生スロットと同じです。</li>      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>ポジションの違い</h3>
+      <div class="tw"><table class="s">
+        <tr><th>ポジション</th><th>NBAの身長の目安</th><th>重視する能力</th></tr>
+        <tr><td>PG</td><td>6'3"</td><td>ハンドリング・パス</td></tr>
+        <tr><td>SG</td><td>6'5"</td><td>シュート</td></tr>
+        <tr><td>SF</td><td>6'7"</td><td>バランス</td></tr>
+        <tr><td>PF</td><td>6'9"</td><td>リバウンド・運動能力</td></tr>
+        <tr><td>C</td><td>6'11"</td><td>リバウンド・ディフェンス</td></tr>
+      </table></div>
+      <p>スカウトの評価は、重視する能力ほど重く数えます。身長はそのポジションの目安と比べ、低いほど大きく不利になります（高い分は4インチまで有利）。</p>
+    </div>
+
+    <div class="sec">
+      <h3>強豪からのスカウト</h3>
+      <ul>
+        <li><b>5年生</b>の終わりに同学年の<b>上位15%</b> → AAUの強豪クラブから誘い</li>
+        <li><b>8年生</b>の終わりに同学年の<b>上位12%</b> → 強豪プレップスクールから誘い</li>
+      </ul>
+      <p>行くかどうかは選べます（野球人生スロットと同じ割合）。強豪は伸びやすい代わりに、うまい選手が多くて試合に出にくくなります。</p>
+    </div>
+
+    <div class="sec">
+      <h3>チームでの立ち位置</h3>
+      <p>3年生から毎年、同じチーム環境（地元か強豪か）の中での能力の位置と監督の評価で決まります。割合は野球人生スロットのエース・4番などと同じです。</p>
+      <div class="tw"><table class="s">
+        <tr><th>学年</th><th class="r"><span class="rb">エース</span></th><th class="r">スタメン</th><th class="r">ベンチ</th><th class="r">ベンチ外<br>・JV</th></tr>
+        <tr><td class="r" style="text-align:left">5・8年生</td><td class="r">10%</td><td class="r">44%</td><td class="r">41%</td><td class="r">5%</td></tr>
+        <tr><td class="r" style="text-align:left">4・7年生</td><td class="r">6%</td><td class="r">27%</td><td class="r">36%</td><td class="r">31%</td></tr>
+        <tr><td class="r" style="text-align:left">3・6年生</td><td class="r">2%</td><td class="r">9%</td><td class="r">34%</td><td class="r">56%</td></tr>
+        <tr><td class="r" style="text-align:left">12年生</td><td class="r">10%</td><td class="r">31%</td><td class="r">36%</td><td class="r">23%</td></tr>
+      </table></div>
+      <p>表は地元のチーム（12年生は公立ハイスクール）の場合です。学年が上がるほど立ち位置を取りやすくなります。強豪はエースになれるのが一握り（12年生で約3%）です。ハイスクールでJV（2軍）の年は大会に出られません。</p>
+    </div>
+
+    <div class="sec">
+      <h3>大会</h3>
+      <p>3年生から毎年出ます。結果は同学年での位置、チームでの立ち位置（エース・スタメンは強い）、チームの運で決まります。各学校の最後の年（5年生・8年生・12年生）は大会の画面で、10〜13回戦を1つずつ勝ち上がります。</p>
+      <div class="tw"><table class="s">
+        <tr><th>段階</th><th>大会</th><th>勝ち上がり</th></tr>
+        <tr><td>エレメンタリー<br>（3〜5年生）</td><td>AAUユース大会</td><td>地区優勝 → 州優勝 → 全米ベスト4 → 全米優勝</td></tr>
+        <tr><td>ミドルスクール<br>（6〜8年生）</td><td>郡（カウンティ）大会<br>強豪クラブはAAU全米選手権</td><td>郡優勝 → 州ベスト4 → 州優勝<br>ベスト16 → ベスト4 → 全米優勝</td></tr>
+        <tr><td>ハイスクール<br>（9〜12年生）</td><td>州選手権<br>強豪はプレップ選手権</td><td>州大会出場 → 州ベスト4 → 州優勝<br>ベスト8 → ベスト4 → 全米優勝</td></tr>
+      </table></div>
+      <ul>
+        <li><span class="rb">優勝</span>すると<b>全能力 +10</b>、決勝で負けた<span class="gd">準優勝</span>は<b>全能力 +5</b>（学生時代の大会だけ）。</li>
+        <li>ハイスクールの大会で勝ち上がった人、AAU全米選手権で上位に入った人、12年生で州選抜・全米オールスターゲームに選ばれた人は、大学のスカウトの評価が少し上がります（大学に進む人全体の割合は変わりません）。</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>進路の割合（目安）</h3>
+      <div class="tw"><table class="s">
+        <tr><th>進路</th><th class="r">同学年での割合</th></tr>
+        <tr><td>NCAA ディビジョン1</td><td class="r">約1.0%</td></tr>
+        <tr><td>NCAA ディビジョン2</td><td class="r">約1.0%</td></tr>
+        <tr><td>NCAA ディビジョン3</td><td class="r">約1.4%</td></tr>
+        <tr><td>短大（JUCO）</td><td class="r">約1.5%</td></tr>
+        <tr><td>海外プロ・Gリーグ</td><td class="r">約0.5%</td></tr>
+        <tr><td>NBAドラフト指名</td><td class="r">約0.036%<br>（約2,800人に1人）</td></tr>
+      </table></div>
+      <p>この割合になるように、ページを開いたときに約15万人分の人生を計算して境目を合わせています。NBAで優勝を経験するのは、NBAに入った選手の約12%です。</p>
+    </div>
+
+    <div class="sec">
+      <h3>出典</h3>
+      <p>NCAA Research「Estimated Probability of Competing in Professional Athletics」「Estimated Probability of Competing in College Athletics」：ハイスクール男子バスケ部員 約55万人、NCAA進学 約3.4%（うちD1 約1.0%）、NBAドラフトで指名されるNCAA選手は毎年約50人。
+      <a href="https://www.ncaa.org/sports/2015/3/6/estimated-probability-of-competing-in-professional-athletics.aspx" target="_blank" rel="noopener">ncaa.org</a></p>
+      <p>ハイスクールは4学年（9〜12年生）なので、1学年は約140,000人としています。JUCO・海外プロ・Gリーグの割合、大会、立ち位置、NBAに入ってからの成績・在籍年数は目安で作った数字です。チーム名はすべて架空です。</p>
+    </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- 道具 ---------- */
+const $ = id => document.getElementById(id);
+const rng = Math.random;
+const R = (a, b) => a + Math.floor(rng() * (b - a + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sigm = x => 1 / (1 + Math.exp(-x));
+const gauss = () => { let u = rng(); if (u < 1e-12) u = 1e-12; return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng()); };
+const pickW = w => { let s = 0; for (const x of w) s += x; let u = rng() * s; for (let i = 0; i < w.length; i++) { u -= w[i]; if (u < 0) return i; } return w.length - 1; };
+const pick = a => a[Math.floor(rng() * a.length)];
+const fmt = n => Math.round(n).toLocaleString("ja-JP");
+// 身長 cm → フィート・インチ（例：196 → 6'5"）
+const ftIn = cm => { const t = Math.round(cm / 2.54); return `${Math.floor(t / 12)}'${t % 12}"`; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("nba_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("nba_" + k, JSON.stringify(v)); } catch { /* 保存できなくても遊べる */ } },
+};
+
+/* ---------- 決まりごと ---------- */
+const COHORT = 140000;
+const ABIL = ["シュート", "ハンドリング", "パス", "ディフェンス", "リバウンド", "運動能力"];
+const ABIL_S = ["シュート", "ハンドリング", "パス", "ディフェンス", "リバウンド", "運動能力"];   // スマホ幅で使う名前（ユーザーの希望で略さない）
+const TIERS = [
+  { p: 12, lo: 0, hi: 0, name: "灰" }, { p: 40, lo: 1, hi: 2, name: "白" }, { p: 27, lo: 3, hi: 4, name: "青" },
+  { p: 13, lo: 5, hi: 6, name: "緑" }, { p: 5.5, lo: 7, hi: 9, name: "赤" }, { p: 2, lo: 10, hi: 13, name: "金" }, { p: 0.5, lo: 15, hi: 20, name: "虹" }];
+// アメリカの学校制度：エレメンタリー（1〜5年生）・ミドルスクール（6〜8年生）・ハイスクール（9〜12年生）。学年は1〜12年生と通しで数える
+const YEARS = ["1年生", "2年生", "3年生", "4年生", "5年生", "6年生", "7年生", "8年生", "9年生（フレッシュマン）", "10年生（ソフォモア）", "11年生（ジュニア）", "12年生（シニア）"];
+const STAGE = [.8, .8, .8, .8, .8, 1.15, 1.15, 1.15, 1.05, 1.05, 1.05, 1.05];
+const TAL_P = [.25, .30, .25, .13, .05, .02], TAL_M = [.80, .91, 1.0, 1.10, 1.22, 1.36];
+const TYPES = ["早熟", "普通", "晩成"], TYPE_P = [.25, .5, .25];
+// 成長期RUSHは野球版と同じ仕組み：RUSHでない年に「突入」を抽選し、入ったら次の年は60%で継続（最大4年目まで）。終わった年はすぐには再突入しない
+// 突入率も野球版の値（早熟／普通／晩成 × 1〜12年生、大学1〜4年）
+const RUSH = [
+  [.03, .03, .12, .12, .25, .25, .15, .15, .15, .05, .05, .05],
+  [.01, .01, .04, .04, .12, .12, .28, .28, .28, .12, .12, .12],
+  [0, 0, .02, .02, .05, .05, .15, .15, .15, .30, .30, .30]];
+const RUSH_COL = [[.03, .03, .02, .02], [.06, .05, .04, .04], [.20, .20, .15, .15]];
+const RUSH_KEEP = .6, RUSH_MAX = 4;
+function rollRush(L, pIn, label, ev) {
+  let st = null;
+  if (L.rush > 0) { if (L.rush < RUSH_MAX && rng() < RUSH_KEEP) { L.rush++; st = "keep"; } else { L.rush = 0; st = "end"; } }
+  if (L.rush === 0 && st !== "end" && rng() < pIn) { L.rush = 1; st = "in"; }
+  if (L.rush) L.rushYears.push(label);
+  if (st === "in") ev.push(["rush", `${label}：成長期RUSH突入！`]);
+  else if (st === "keep") ev.push(["rush", `${label}：成長期RUSH継続！（${L.rush}年目）`]);
+  else if (st === "end") ev.push(["bad", `${label}：成長期RUSH終了`]);
+}
+const POS = [["PG", "ポイントガード"], ["SG", "シューティングガード"], ["SF", "スモールフォワード"], ["PF", "パワーフォワード"], ["C", "センター"]];
+// ポジションごとのNBAの平均身長の目安（cm）：PG 6'3" / SG 6'5" / SF 6'7" / PF 6'9" / C 6'11"
+const POS_H = [191, 196, 201, 206, 211];
+// 高校生のうちの身長の出やすさ（ポジションごとの平均。ばらつきは同じ）
+const POS_H_HS = [180, 183, 186, 189, 192];
+// ポジションごとに重視する能力（シュート・ハンドリング・パス・ディフェンス・リバウンド・運動能力。合計6）
+const POS_W = [
+  [1.0, 1.5, 1.5, .8, .4, .8],   // PG：ハンドリング・パス
+  [1.6, 1.1, .8, .9, .5, 1.1],   // SG：シュート
+  [1.2, .9, .8, 1.1, .9, 1.1],   // SF：バランス
+  [.9, .6, .7, 1.1, 1.5, 1.2],   // PF：リバウンド・運動能力
+  [.6, .4, .6, 1.4, 1.8, 1.2],   // C：リバウンド・ディフェンス
+];
+const POS_KEY = ["ハンドリング・パス", "シュート", "バランス", "リバウンド・運動能力", "リバウンド・ディフェンス"];
+const FIRST = ["ジェイレン", "マーカス", "タイラー", "デショーン", "ジャマール", "イーサン", "ノア", "カイル", "ダリウス", "トレイ", "ブライス", "ケイデン", "マリク", "オースティン", "キャメロン", "テレンス"];
+const LAST = ["ジョンソン", "ウィリアムズ", "ブラウン", "デイビス", "ウィルソン", "ムーア", "テイラー", "アンダーソン", "トーマス", "ハリス", "ロビンソン", "ウォーカー", "ヤング", "キング", "ベネット", "クーパー"];
+const SEI = ["佐藤", "鈴木", "高橋", "田中", "伊藤", "渡辺", "山本", "中村", "小林", "加藤", "吉田", "山田", "松本", "井上", "木村", "清水"];
+const MEI = ["陽翔", "蓮", "湊", "悠真", "大和", "颯太", "樹", "陸", "翔", "健太", "大翔", "蒼", "律", "朝陽", "拓海", "航"];
+// 出身国と、その国らしい名前（名と姓）。p は出やすさ
+// 2026-27シーズン開幕時のNBAの在籍選手の国籍に合わせた（NBA発表：海外出身125人・43か国。全体は約450人として、アメリカ 約325人）
+// 1〜2人の国の多くは名前を用意していないので入れていない（その分はほかの国に割り振られる）
+const FOREIGN = [
+  { c: "アメリカ", p: 325, f: FIRST, l: LAST },
+  { c: "日本", p: 1, f: MEI, l: SEI, jp: true },
+  { c: "フランス", p: 17, f: ["テオ", "ユーゴ", "マチス", "ルイ", "ナタン", "アントワーヌ"], l: ["デュボワ", "モロー", "ルフェーブル", "ガルニエ", "ブラン", "ロラン"] },
+  { c: "バハマ", p: 3, f: ["デアンドレ", "ケヴォン", "シャキール", "トレヴァー", "ジャヴォン", "ドリアン"], l: ["ノウルズ", "ファーガソン", "ロール", "ストラッカン", "ミラー", "ジョンソン"] },
+  { c: "カメルーン", p: 3, f: ["パスカル", "クリスチャン", "ジョエル", "ランドリー", "ブリース", "イヴ"], l: ["ンガンブ", "エンビード", "ムバ", "ティエム", "フォツォ", "ンジョヤ"] },
+  { c: "クロアチア", p: 3, f: ["イヴィツァ", "ダリオ", "マリオ", "ルカ", "アンテ", "ボヤン"], l: ["ホルヴァト", "コヴァチッチ", "バビッチ", "マリッチ", "ユリッチ", "ノヴァク"] },
+  { c: "オランダ", p: 3, f: ["ダーン", "ティム", "ラース", "セム", "ヨリス", "ブラム"], l: ["デ・ヨング", "ヤンセン", "デ・フリース", "ファン・ダイク", "バッケル", "フィッセル"] },
+  { c: "セネガル", p: 3, f: ["ママドゥ", "シェイク", "イブラヒマ", "ウスマン", "アマドゥ", "ムサ"], l: ["ディアロ", "ンディアイ", "セック", "ファル", "ジョップ", "サール"] },
+  { c: "スイス", p: 3, f: ["ルカ", "ヤニック", "ノエ", "ニコ", "ケヴィン", "ダヴィド"], l: ["マイヤー", "ブルンナー", "ケラー", "ゲルバー", "フーバー", "モレル"] },
+  { c: "ギリシャ", p: 1, f: ["ヤニス", "コスタス", "ニコス", "ディミトリス", "ヨルゴス", "タナシス"], l: ["パパドプロス", "コンスタンティヌ", "ゲオルギウ", "ニコライドゥ", "ヴラホス", "アレクシウ"] },
+  { c: "カナダ", p: 16, f: ["ライアン", "ディロン", "ネイサン", "ルーカス", "ブレイデン", "ローガン"], l: ["マクドナルド", "トンプソン", "マーティン", "キャンベル", "ロス", "フレイザー"] },
+  { c: "オーストラリア", p: 9, f: ["ジャック", "ライリー", "ミッチェル", "ハリソン", "ベイリー", "コーディ"], l: ["スミス", "ケリー", "オコナー", "マーフィー", "ハワード", "ギブソン"] },
+  { c: "イギリス", p: 3, f: ["オリバー", "ハリー", "ジョージ", "チャーリー", "アルフィー", "ジェームズ"], l: ["エバンズ", "ライト", "グリーン", "ヒューズ", "エドワーズ", "ターナー"] },
+  { c: "ナイジェリア", p: 6, f: ["チディ", "エメカ", "オルワセウン", "チナザ", "イケンナ", "トゥンデ"], l: ["オコンクォ", "アデバヨ", "エゼ", "オラディポ", "ンワンコ", "アデイェミ"] },
+  { c: "スペイン", p: 5, f: ["パブロ", "アレハンドロ", "ハビエル", "セルヒオ", "ダニエル", "イケル"], l: ["ガルシア", "フェルナンデス", "ロペス", "マルティネス", "サンチェス", "ナバーロ"] },
+  { c: "セルビア", p: 6, f: ["ニコラ", "ステファン", "マルコ", "ルカ", "ミロシュ", "ボグダン"], l: ["ペトロヴィッチ", "ヨヴァノヴィッチ", "ニコリッチ", "マルコヴィッチ", "ジョルジェヴィッチ", "ストヤノヴィッチ"] },
+  { c: "ドイツ", p: 7, f: ["ルーカス", "フェリックス", "マクシミリアン", "ヨナス", "レオン", "パウル"], l: ["ミュラー", "シュミット", "シュナイダー", "フィッシャー", "ヴェーバー", "ヴァーグナー"] },
+  { c: "ブラジル", p: 1, f: ["ガブリエル", "マテウス", "ルーカス", "ペドロ", "ラファエル", "ギリェルメ"], l: ["シウバ", "サントス", "オリヴェイラ", "ソウザ", "ペレイラ", "コスタ"] },
+];
+// 出身国はNBAの在籍選手の割合でランダム。名前は出身国に合わせて付ける（日本は「姓 名」）
+function randomName() {
+  const F = FOREIGN[pickW(FOREIGN.map(x => x.p))];
+  return [F.jp ? pick(F.l) + " " + pick(F.f) : pick(F.f) + "・" + pick(F.l), F.c];
+}
+// 自分で入れた名前：漢字・ひらがなを含めば日本、それ以外は日本以外の国からNBAの割合で
+const NON_JP = FOREIGN.filter(x => !x.jp);
+const countryOf = name => /[぀-ゟ一-鿿]/.test(name) ? "日本" : NON_JP[pickW(NON_JP.map(x => x.p))].c;
+const TEAMS = ["シアトル・タイドランナーズ", "ポートランド・ティンバーホークス", "デンバー・サミッツ", "カンザスシティ・ストームズ", "ナッシュビル・ブルーノーツ", "ピッツバーグ・アイアンズ", "サンディエゴ・コメッツ", "ルイビル・スタリオンズ", "バッファロー・ブリザーズ", "ラスベガス・ハイローラーズ", "オースティン・アウトローズ", "セントルイス・アーチャーズ"];
+const ABROAD = ["スペインのクラブ", "トルコのクラブ", "ドイツのクラブ", "日本のBリーグ", "オーストラリアのNBL", "Gリーグ"];
+const LV = {
+  D1: { env: 1.1, b: 0, n: 4, name: "NCAA ディビジョン1" },
+  D2: { env: 1.0, b: -5, n: 4, name: "NCAA ディビジョン2" },
+  D3: { env: .92, b: -9, n: 4, name: "NCAA ディビジョン3" },
+  JUCO: { env: 1.0, b: -4, n: 2, name: "短大（JUCO）" },
+};
+const ROLE_N = { ace: "エース", star: "スタメン", bench: "ベンチ入り", jv: "JV（2軍）", out: "ベンチ外" };
+const GRADES = [[90, "S", "#ff6ad5"], [80, "A", "#d86bff"], [70, "B", "#ff5a4a"], [60, "C", "#ff9b2e"], [50, "D", "#f0c93a"], [40, "E", "#4cc76a"], [20, "F", "#4aa8ff"], [0, "G", "#9aa1ad"]];
+const gradeOf = v => GRADES.find(g => v >= g[0]);
+
+/* ---------- 計算部分（画面なし。確率合わせの試算にも使う） ---------- */
+const CAL = { ready: false, events: false };
+
+function newLife(name, pos) {
+  const [nm, country] = name ? [name, countryOf(name)] : randomName();
+  const p = pos == null ? R(0, 4) : pos;
+  const L = {
+    name: nm, country, pos: p,
+    // 100人に1人は生まれつきの天才：初期の能力値が 15〜25（ふつうは 3〜8）
+    genius: false, vals: null, talent: pickW(TAL_P), gtype: pickW(TYPE_P), good: R(0, 5),
+    H: clamp(Math.round(POS_H_HS[p] + gauss() * 7), 165, 224), coach: gauss() * .15,
+    y: 0, cy: 0, env: 1, team: "地元のYMCAリーグ", hsElite: false, offer: false, role: null, roles: [],
+    rush: 0, rushYears: [], cups: [], honor: null, gold: 0, rainbow: 0, phase: "school", level: null, luck: 0, early: false,
+  };
+  L.genius = rng() < .01;
+  L.vals = ABIL.map(() => L.genius ? R(15, 25) : R(3, 8));
+  L.bad = (L.good + R(1, 5)) % 6;
+  if (L.genius) L.bad = -1;   // 天才には苦手な能力がない（得意はある）
+  L.look = newLook(country);
+  return L;
+}
+
+/* ---------- 結果画面の「選手写真」：逆光のシルエット（その場で描く。実在の人物ではない） ---------- */
+function newLook(country) {
+  return {
+    pose: R(0, 2),                       // 0 ボールを掲げる 1 ドリブル 2 ボールを脇に抱える
+    hair: pickW([40, 15, 12, 13, 20]),   // 0 短髪 1 アフロ 2 おだんご 3 ドレッド 4 ヘッドバンド
+    num: R(0, 55), seed: R(1, 999),
+  };
+}
+// 所属先ごとのユニフォームの色 [地の色, ふちの色]
+function jersey(L) {
+  const T = [["#0f4c81", "#ffc845"], ["#7a1f2b", "#e8e2d0"], ["#1d5b3a", "#f2f2f2"], ["#2a2a2a", "#ff7a1a"], ["#4b2a83", "#f6c84c"], ["#c8102e", "#111"], ["#00788c", "#f2f2f2"], ["#e35205", "#1b1b1b"], ["#003da5", "#e8e8e8"], ["#111", "#c9a227"], ["#5b2c6f", "#7fd1c1"], ["#9e1b32", "#1f3a68"]];
+  if (L.pro) return T[TEAMS.indexOf(L.pro.team) % T.length];
+  if (L.abroad) return ["#1f3a68", "#e8e8e8"];
+  if (L.level) return { D1: ["#13294b", "#ff7a1a"], D2: ["#5a1414", "#f0e6d2"], D3: ["#2e4a2e", "#f0e6d2"], JUCO: ["#3a3a3a", "#99aadd"] }[L.level];
+  return L.hsElite ? ["#1b1b3a", "#d9c08a"] : ["#7d2424", "#f2f2f2"];
+}
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255; };
+// 太さが変わる手足（肩→ひじ→手のような点の列と、それぞれの太さ）
+function limb(pts, ws) {
+  let d = "";
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], a = Math.atan2(y2 - y1, x2 - x1) + Math.PI / 2;
+    const c = Math.cos(a), s = Math.sin(a), w1 = ws[i] / 2, w2 = ws[i + 1] / 2;
+    d += `<path d="M${x1 + c * w1} ${y1 + s * w1} L${x2 + c * w2} ${y2 + s * w2} L${x2 - c * w2} ${y2 - s * w2} L${x1 - c * w1} ${y1 - s * w1}Z"/>`;
+  }
+  return d + pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${ws[i] / 2}"/>`).join("");
+}
+const POSES = [
+  { // ボールを掲げる
+    ra: [[193, 124], [214, 96], [226, 62]], la: [[111, 124], [98, 162], [102, 200]],
+    ball: [232, 46], rl: [[166, 246], [172, 286], [176, 330]], ll: [[136, 246], [128, 286], [124, 330]] },
+  { // ドリブル
+    ra: [[193, 124], [212, 160], [226, 196]], la: [[111, 124], [86, 150], [74, 132]],
+    ball: [236, 228], rl: [[166, 246], [180, 286], [190, 330]], ll: [[136, 246], [124, 288], [112, 330]] },
+  { // ボールを脇に抱える
+    ra: [[193, 124], [214, 158], [196, 186]], la: [[111, 124], [100, 164], [106, 204]],
+    ball: [210, 178], rl: [[166, 246], [170, 288], [172, 330]], ll: [[136, 246], [130, 288], [126, 330]] },
+];
+// 結果カードの選手画像（images フォルダ）。この中からランダムに1枚。pos は切り抜く位置
+// 画像を足したら、ここに1行足す
+// 2026-12-02：背番号が入っている絵はいったん外した（ファイルは images に残してある）
+//   { src: "images/player01.webp", pos: "63% 50%" },
+//   { src: "images/player02.webp", pos: "50% 45%" },
+//   { src: "images/player03.webp", pos: "56% 40%" },
+const PHOTOS = [
+  { src: "images/result01.webp", pos: "52% 40%" },
+  { src: "images/result02.webp", pos: "44% 50%" },
+  { src: "images/result03.webp", pos: "54% 50%" },
+  { src: "images/result04.webp", pos: "60% 50%" },
+  { src: "images/result05.webp", pos: "65% 50%" },
+  { src: "images/result06.webp", pos: "82% 50%" },
+  { src: "images/result07.webp", pos: "51% 50%" },
+  // { src: "images/result08.webp", pos: "66% 50%" },   // 2026-12-02：ユーザーの希望で外した（ファイルは残してある）
+  { src: "images/result09.webp", pos: "78% 50%" },
+  { src: "images/result10.webp", pos: "50% 20%" },
+  { src: "images/result11.webp", pos: "50% 30%" },
+  { src: "images/result12.webp", pos: "50% 25%" },
+];
+// NBA入りした人の結果カードの画像
+// 2026-12-02：ドラフト会場の絵（images/nba.webp）はユーザーの希望でやめた。null のあいだは、NBA入りした人もほかの人と同じ写真からランダム
+const NBA_PHOTO = null;   // 使うときは { src: "images/nba.webp", pos: "50% 45%" }
+let svgId = 0;
+function portraitSVG(L) {
+  const k = L.look, [jc, jt] = jersey(L), tc = lum(jc) < .22 ? jt : jc, id = "pf" + (svgId++), P = POSES[k.pose];
+  const wide = .94 + L.pos * .03;                     // センターほど体が大きい
+  const hairs = [
+    ``,
+    `<circle cx="152" cy="66" r="27"/><circle cx="130" cy="76" r="14"/><circle cx="174" cy="76" r="14"/>`,
+    `<circle cx="152" cy="48" r="10"/>`,
+    [-16, -9, -2, 5, 12].map(dx => `<path d="M${152 + dx} 66 Q${152 + dx * 1.5} 88 ${152 + dx * 1.9} 104" fill="none" stroke-width="6" stroke-linecap="round"/>`).join(""),
+    ``,
+  ];
+  const fig = fill => `<g fill="${fill}" stroke="${fill}" stroke-width="0" transform="translate(152 0) scale(${wide} 1) translate(-152 0)">
+    <ellipse cx="152" cy="76" rx="20" ry="23"/>${hairs[k.hair]}
+    <path d="M143 94 L161 94 L163 114 L141 114Z"/>
+    <path d="M106 120 C118 106 186 106 198 120 C202 146 192 172 186 198 L118 198 C112 172 102 146 106 120Z"/>
+    <path d="M116 194 L188 194 L196 248 L158 252 L152 232 L146 252 L108 248Z"/>
+    <circle cx="${P.ra[0][0]}" cy="${P.ra[0][1] + 2}" r="15"/><circle cx="${P.la[0][0]}" cy="${P.la[0][1] + 2}" r="15"/>${limb(P.ra, [26, 18, 12])}${limb(P.la, [26, 18, 12])}<circle cx="${P.ra[2][0]}" cy="${P.ra[2][1]}" r="9"/><circle cx="${P.la[2][0]}" cy="${P.la[2][1]}" r="9"/>${limb(P.rl, [30, 21, 15])}${limb(P.ll, [30, 21, 15])}
+  </g>`;
+  const [bx, by] = P.ball;
+  // 同じ選手なら同じ背景になるよう、見た目の番号から乱数を作る
+  let sd = k.seed * 9301 + 49297; const sr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  // ぼやけた観客席（小さな色の粒を段々に並べる）
+  const CROWD = ["#c9b8a6", "#8a7a6c", "#e8e2d8", "#5b5f6b", "#a3483c", "#3d5a80", tc];
+  let crowd = "";
+  for (let row = 0; row < 7; row++) for (let i = 0; i < 26; i++) {
+    const x = i * 12 + sr() * 8 - 4 + (row % 2) * 6, y = 34 + row * 22 + sr() * 6;
+    crowd += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3 + sr() * 3).toFixed(1)}" fill="${CROWD[Math.floor(sr() * CROWD.length)]}" opacity="${(.25 + sr() * .35).toFixed(2)}"/>`;
+  }
+  const bokeh = Array.from({ length: 10 }, (_, i) => `<circle cx="${(sr() * 300).toFixed(0)}" cy="${(10 + sr() * 90).toFixed(0)}" r="${(5 + sr() * 9).toFixed(0)}" fill="${i % 3 ? "#fff" : tc}" opacity="${(.1 + sr() * .2).toFixed(2)}" filter="url(#${id}bk)"/>`).join("");
+  // ユニフォーム（暗いチームカラーで体の上に重ねる）
+  const kit = `<g transform="translate(149 2) scale(${wide} 1) translate(-152 0)">
+    <path d="M118 116 C126 112 132 112 136 114 C140 132 164 132 168 114 C172 112 178 112 186 116 C192 146 190 172 186 198 L118 198 C114 172 112 146 118 116Z" fill="url(#${id}kit)"/>
+    <path d="M136 114 C140 132 164 132 168 114" stroke="${jt}" stroke-opacity=".55" stroke-width="3" fill="none"/>
+    <path d="M116 194 L188 194 L196 248 L158 252 L152 232 L146 252 L108 248Z" fill="url(#${id}kit)"/>
+    <path d="M112 246 L118 196 M192 246 L186 196" stroke="${jt}" stroke-opacity=".45" stroke-width="3"/>
+  </g>`;
+  return `<svg viewBox="38 8 228 318" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}のシルエット">
+<defs>
+  <radialGradient id="${id}g" cx="50%" cy="0%" r="95%"><stop offset="0" stop-color="${tc}" stop-opacity=".9"/><stop offset=".45" stop-color="${tc}" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="${id}fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1d26"/><stop offset="1" stop-color="#07080c"/></linearGradient>
+  <linearGradient id="${id}kit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${jc}" stop-opacity=".55"/><stop offset="1" stop-color="${jc}" stop-opacity=".9"/></linearGradient>
+  <filter id="${id}cr" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <radialGradient id="${id}ball" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffb066"/><stop offset=".6" stop-color="#e2661a"/><stop offset="1" stop-color="#6e2a08"/></radialGradient>
+  <filter id="${id}rim" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+  <filter id="${id}glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="${id}bk" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="${id}gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${k.seed}"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .08 0"/></filter>
+</defs>
+<rect width="300" height="312" fill="#04050a"/>
+<g filter="url(#${id}cr)">${crowd}</g>
+<rect width="300" height="312" fill="#04050a" opacity=".45"/>
+<rect width="300" height="312" fill="url(#${id}g)"/>
+${bokeh}
+<path d="M118 0 L186 0 L262 312 L42 312Z" fill="url(#${id}c)" opacity=".3"/>
+<rect x="0" y="268" width="300" height="44" fill="url(#${id}fl)"/>
+<path d="M0 268 H300" stroke="${tc}" stroke-opacity=".35"/>
+<ellipse cx="152" cy="306" rx="86" ry="9" fill="#000" opacity=".8"/>
+<g opacity=".55" filter="url(#${id}glow)">${fig(tc)}</g>
+<g filter="url(#${id}rim)">${fig("#f4f1ea")}</g>
+<g transform="translate(-3 2)">${fig("#06070b")}</g>
+${kit}
+${k.hair === 4 ? `<rect x="131" y="64" width="42" height="7" rx="3" fill="${tc}" opacity=".7"/>` : ""}
+<circle cx="${bx}" cy="${by}" r="17" fill="url(#${id}ball)"/>
+<path d="M${bx - 17} ${by} H${bx + 17} M${bx} ${by - 17} V${by + 17} M${bx - 11} ${by - 13} Q${bx - 3} ${by} ${bx - 11} ${by + 13} M${bx + 11} ${by - 13} Q${bx + 3} ${by} ${bx + 11} ${by + 13}" stroke="#2a1006" stroke-width="1.6" fill="none"/>
+<rect width="300" height="312" filter="url(#${id}gr)"/>
+</svg>`;
+}
+const meanV = L => L.vals.reduce((a, b) => a + b, 0) / 6;
+// 評価：ポジションで重視する能力ほど重く数え、身長はそのポジションのNBAの目安と比べる
+// （目安より低いと大きく不利。高い分は10cmまでしか得にならない）
+const posMean = L => { const w = POS_W[L.pos]; let s = 0; for (let j = 0; j < 6; j++) s += w[j] * L.vals[j]; return s / 6; };
+const heightAdj = L => { const d = L.H - POS_H[L.pos]; return d < 0 ? d * 0.9 : Math.min(d, 10) * 0.3; };
+const score = L => posMean(L) + heightAdj(L);
+
+function factor(L, j, base) {
+  let f = TAL_M[L.talent] * base * L.env * (L.rush ? 1.6 : 1);
+  if (j === L.good) f *= 1.15;
+  if (j === L.bad) f *= 0.87;
+  const dh = L.H - 185;
+  if (j === 3 || j === 4) f *= 1 + dh / 60;
+  if (j === 1) f *= 1 - dh / 120;
+  return Math.max(.3, f);
+}
+function tierOf(f) {
+  const w = new Array(7); let m = 1;
+  for (let i = 0; i < 7; i++) { w[i] = TIERS[i].p * m; m *= f; }
+  return pickW(w);
+}
+function spinYear(L, base) {
+  const res = [];
+  for (let j = 0; j < 6; j++) {
+    const t = tierOf(factor(L, j, base)), g = R(TIERS[t].lo, TIERS[t].hi);
+    L.vals[j] = Math.min(99, L.vals[j] + g);
+    if (t === 5) L.gold++;
+    if (t === 6) L.rainbow++;
+    res.push({ t, g });
+  }
+  return res;
+}
+const zAt = (L, y) => (score(L) - CAL.M[y]) / CAL.S[y];
+
+// 学校が変わるときの強豪からのスカウト（野球人生スロットと同じ割合）
+// エレメンタリー→ミドルスクール：同学年の上位15%、ミドルスクール→ハイスクール：上位12%。正規分布で z に直した境目
+const SCOUT = { ms: { z: 1.036, top: "上位15%" }, hs: { z: 1.175, top: "上位12%" } };
+function setMS(L, club) {
+  L.offer = false; L.msClub = club; L.env = club ? 1.1 : 1.0;
+  L.team = club ? "AAUの強豪クラブ" : "ミドルスクールのバスケ部";
+}
+function setHS(L, elite) {
+  L.offer = false; L.hsElite = elite; L.env = elite ? 1.12 : 1.0;
+  L.team = elite ? "強豪プレップスクール" : "地元の公立ハイスクール";
+}
+// 誘いに答える（ms はミドルスクール、hs はハイスクール）
+const answerOffer = (L, yes) => L.offer === "ms" ? setMS(L, yes) : setHS(L, yes);
+function hsRole(L, y, z) {
+  const q = z - (L.hsElite ? .9 : 0) + L.coach, i = y - 8;
+  // エースはスタメンの上。割合は野球版のエース・4番に合わせる（同じ環境の中で、最上級生＝12年生が公立 上位10%・強豪 上位3%、
+  // 1つ下ごとに 公立 6%→2%、強豪 2%→1%、9年生はほぼなし 0.1%）。境目は4万人の試算で決めた
+  const ACE = L.hsElite ? [5.75, 3.95, 3.75, 3.5] : [5.0, 2.52, 1.68, 1.3];
+  return q > ACE[i] ? "ace" : q > [1.6, 1.0, .5, .1][i] ? "star" : q > [.6, .1, -.4, -.8][i] ? "bench" : "jv";
+}
+// エレメンタリー（3〜5年生）とミドルスクール（6〜8年生）の立ち位置。割合は野球版の小学4〜6年・中学と同じ
+// （同じ環境の中で、最上級生＝5年生・8年生が 公立 エース10%・スタメン以上55%・ベンチ入り以上95%、1つ下 6%・33%・70%、2つ下 2%・11%・45%。
+//   AAUの強豪クラブは 最上級生 3%・20%・45%、1つ下 2%・(エースのみ)・20%、2つ下 1%・(エースのみ)・2%）
+// 値は q = 同学年での位置(z)＋監督の評価 の境目 [エース, スタメン, ベンチ入り]。4万人の試算で決めた
+const JR_ROLE = {
+  2: [2.04, 1.26, .13], 3: [1.6, .45, -.53], 4: [1.32, -.12, -1.68],
+  5: [1.94, 1.0, .02], 6: [1.39, .3, -.61], 7: [1.12, -.22, -1.69],
+  c5: [3.61, 9, 3.23], c6: [3.55, 9, 2.11], c7: [3.4, 2.2, 1.64],
+};
+var JR_CUP_OFF = .25;   // 試算2万人で、地区優勝などの割合が前（立ち位置なし）とほぼ同じになる値
+function jrRole(L, y, z) {
+  const t = JR_ROLE[(y >= 5 && L.msClub ? "c" : "") + y], q = z + L.coach;
+  return q > t[0] ? "ace" : q > t[1] ? "star" : q > t[2] ? "bench" : "out";
+}
+// ---------- 大会（結果は大学のスカウトに少し効く：cupBonus） ----------
+// s = 0.5×同学年での位置(z) + チームの運(標準正規) [+ スタメンは0.3]。ladder の境目を何個こえたかで結果が決まる
+// 目安（同学年の中で）：エレメンタリー 地区優勝12%・州優勝2.5%・全米ベスト4 0.6%・全米優勝0.1%
+const CUPS = {
+  el:  { name: "AAUユース大会", lv: ["地区大会で敗退", "地区大会で優勝", "州大会で優勝", "全米大会でベスト4", "全米大会で優勝"], th: [1.31, 2.19, 2.81, 3.40] },
+  ms:  { name: "郡（カウンティ）大会", lv: ["郡大会で敗退", "郡大会で優勝", "州大会でベスト4", "州大会で優勝"], th: [1.33, 2.20, 2.78] },
+  aau: { name: "AAU全米選手権", lv: ["1次リーグで敗退", "ベスト16", "ベスト4", "全米優勝"], th: [1.34, 2.32, 3.05] },
+  hs:  { name: "州選手権", lv: ["地区予選で敗退", "州大会に出場", "州大会でベスト4", "州優勝"], th: [.94, 1.84, 2.43] },
+  pre: { name: "全米プレップ選手権", lv: ["1回戦で敗退", "ベスト8", "ベスト4", "全米優勝"], th: [1.64, 2.44, 3.3] },
+};
+// 大会の回戦（野球版と同じく1大会10〜13回戦）。[回戦名, そこで負けたときの結果] を、lv の段ごとにまとめる
+// i 番目のまとまりを全部勝つと lv が i+1 になる（まとまりの数は th と同じ）。lv の出やすさは変えず、負けた回戦だけを決める
+const CUP_RD = {
+  el: [
+    [["地区大会 1回戦", "地区大会 1回戦敗退"], ["地区大会 2回戦", "地区大会 2回戦敗退"], ["地区大会 準決勝", "地区大会ベスト4"], ["地区大会 決勝", "地区大会 準優勝"]],
+    [["州大会 1回戦", "州大会出場"], ["州大会 準々決勝", "州大会ベスト8"], ["州大会 準決勝", "州大会ベスト4"], ["州大会 決勝", "州大会 準優勝"]],
+    [["全米大会 1回戦", "全米大会出場"], ["全米大会 2回戦", "全米大会ベスト16"], ["全米大会 準々決勝", "全米大会ベスト8"]],
+    [["全米大会 準決勝", "全米大会ベスト4"], ["全米大会 決勝", "全米大会 準優勝"]],
+  ],
+  ms: [
+    [["郡大会 1回戦", "郡大会 1回戦敗退"], ["郡大会 2回戦", "郡大会 2回戦敗退"], ["郡大会 3回戦", "郡大会 3回戦敗退"], ["郡大会 準決勝", "郡大会ベスト4"], ["郡大会 決勝", "郡大会 準優勝"]],
+    [["州大会 1回戦", "州大会出場"], ["州大会 2回戦", "州大会 2回戦敗退"], ["州大会 3回戦", "州大会ベスト16"], ["州大会 準々決勝", "州大会ベスト8"]],
+    [["州大会 準決勝", "州大会ベスト4"], ["州大会 決勝", "州大会 準優勝"]],
+  ],
+  aau: [
+    [["1次リーグ 第1戦", "1次リーグで敗退"], ["1次リーグ 第2戦", "1次リーグで敗退"], ["1次リーグ 第3戦", "1次リーグで敗退"],
+     ["決勝トーナメント 1回戦", "決勝トーナメント 1回戦敗退"], ["決勝トーナメント 2回戦", "決勝トーナメント 2回戦敗退"], ["決勝トーナメント 3回戦", "ベスト32"]],
+    [["決勝トーナメント 4回戦", "ベスト16"], ["準々決勝", "ベスト8"]],
+    [["準決勝", "ベスト4"], ["決勝", "準優勝"]],
+  ],
+  hs: [
+    [["地区予選 1回戦", "地区予選 1回戦敗退"], ["地区予選 2回戦", "地区予選 2回戦敗退"], ["地区予選 3回戦", "地区予選 3回戦敗退"], ["地区予選 4回戦", "地区予選ベスト8"], ["地区予選 準決勝", "地区予選ベスト4"], ["地区予選 決勝", "地区予選 準優勝"]],
+    [["州大会 1回戦", "州大会出場"], ["州大会 2回戦", "州大会 2回戦敗退"], ["州大会 3回戦", "州大会ベスト16"], ["州大会 準々決勝", "州大会ベスト8"]],
+    [["州大会 準決勝", "州大会ベスト4"], ["州大会 決勝", "州大会 準優勝"]],
+  ],
+  pre: [
+    [["予選リーグ 第1戦", "予選リーグで敗退"], ["予選リーグ 第2戦", "予選リーグで敗退"], ["予選リーグ 第3戦", "予選リーグで敗退"], ["予選リーグ 第4戦", "予選リーグで敗退"],
+     ["全米選手権 1回戦", "全米選手権 1回戦敗退"], ["全米選手権 2回戦", "全米選手権 2回戦敗退"], ["全米選手権 3回戦", "全米選手権ベスト16"]],
+    [["全米選手権 準々決勝", "全米選手権ベスト8"]],
+    [["全米選手権 準決勝", "全米選手権ベスト4"], ["全米選手権 決勝", "全米選手権 準優勝"]],
+  ],
+};
+const CUP_WIN = { el: "全米大会 優勝", ms: "州大会 優勝", aau: "AAU全米選手権 優勝", hs: "州大会 優勝", pre: "全米選手権 優勝" };
+// lv が決まった後、その段のどの回戦で負けたかを決める（早い回戦ほど負けやすい）。戻り値は全回戦の中の番号（優勝は回戦数）
+function loseRound(k, lv) {
+  const seg = CUP_RD[k], before = seg.slice(0, lv).reduce((a, s) => a + s.length, 0);
+  if (lv >= seg.length) return before;
+  const n = seg[lv].length;
+  return before + pickW(Array.from({ length: n }, (_, i) => n - i));
+}
+// 大会画面を出す年（野球版と同じく、各学校の最後の年だけ）：5年生・8年生・12年生
+const CUP_SCREEN = { 4: "エレメンタリー最後の大会", 7: "ミドルスクール最後の大会", 11: "ハイスクール最後の大会" };
+const STAGE_OF = y => y < 5 ? "エレメンタリー" : y < 8 ? "ミドルスクール" : "ハイスクール";
+function playCup(L, y, z) {
+  if (y < 2) return null;                                  // 1・2年生は大会なし（3年生から）
+  const k = y < 5 ? "el" : y < 8 ? (L.msClub ? "aau" : "ms") : (L.hsElite ? "pre" : "hs");
+  if (y >= 8 && L.role === "jv") return { y, k, lv: -1, text: `${CUPS[k].name}：JVなので出場なし` };
+  // エース・スタメンはチームを引っぱる（3年生から）。エレメンタリー・ミドルはスタメンが多いので、その分を引いて全体の勝ちやすさは前と同じにする
+  const s = .5 * z + gauss() + ({ ace: .45, star: .3 }[L.role] || 0) - (y < 8 && k !== "aau" ? JR_CUP_OFF : 0);   // AAUの強豪クラブはスタメンが少ないので引かない
+  const lv = CUPS[k].th.filter(t => s > t).length;
+  const rd = loseRound(k, lv), all = CUP_RD[k].flat();
+  const detail = rd >= all.length ? CUP_WIN[k] : all[rd][1];   // 画面・記録に出す細かい結果（例：州大会ベスト8）
+  const c = { y, k, lv, rd, detail, role: L.role, team: L.team, max: CUPS[k].lv.length - 1, text: `${CUPS[k].name}：${detail}` };
+  // 最後まで勝ち抜いて優勝したら、全能力+10（上限99）。決勝で負けた準優勝は+5。確率合わせの試算でもこれを通すので、順位表や大学の境目にも入る
+  // 大会のいちばん最後の決勝で負けた準優勝は全能力+5（地区大会の準優勝など途中の段の準優勝は対象外）
+  const boost = lv === c.max ? 10 : rd === all.length - 1 ? 5 : 0;
+  if (boost) { for (let j = 0; j < 6; j++) L.vals[j] = Math.min(99, L.vals[j] + boost); c.boost = boost; }
+  L.cups.push(c);
+  return c;
+}
+// 12年生の終わりの選抜（州選抜 上位約2%、全米オールスターゲーム 約5,000人に1人）
+function honors(L, z) {
+  L.honor = z > 4.0 ? "全米オールスターゲームに選出" : z > 2.25 ? "州選抜（オールステート）に選出" : null;
+  return L.honor;
+}
+// 学年ごとの一番いい大会の結果（結果画面用）
+function bestCups(L) {
+  return ["エレメンタリー", "ミドルスクール", "ハイスクール"].map(st => {
+    const cs = L.cups.filter(c => STAGE_OF(c.y) === st);
+    // 4つ目はその大会の年のチームでの立ち位置（3年生から。ハイスクールでずっとJVで大会に出ていなければJV）
+    if (!cs.length) return [st, "出場なし", -1, st === "ハイスクール" && L.roles.length ? "jv" : null];
+    const b = cs.reduce((a, c) => c.lv / c.max >= a.lv / a.max ? c : a);
+    return [st, `${CUPS[b.k].name} ${b.detail || CUPS[b.k].lv[b.lv]}（${YEARS[b.y].replace(/（.*）/, "")}）`, b.lv / b.max, b.role || null];
+  });
+}
+// 学校の1年（1〜12年生）
+function schoolStep(L) {
+  const y = L.y, ev = [];
+  rollRush(L, RUSH[L.gtype][y], YEARS[y], ev);
+  const res = spinYear(L, STAGE[y]);
+  L.y++;
+  let cup = null;
+  if (CAL.events) {
+    const z = zAt(L, y);
+    if (y >= 8) {
+      const role = hsRole(L, y, z);
+      L.role = role; L.roles.push(role);
+      if (L.hsElite) L.env = role === "star" || role === "ace" ? 1.12 : 1.0;
+      ev.push([role === "ace" ? "ace" : role === "star" ? "good" : role === "jv" ? "bad" : "", `${YEARS[y]}：${ROLE_N[role]}`]);
+    } else if (y >= 2) {   // エレメンタリー3年生〜ミドルスクール（1・2年生は立ち位置なし）
+      const role = jrRole(L, y, z);
+      L.role = role;
+      ev.push([role === "ace" ? "ace" : role === "star" ? "good" : role === "out" ? "bad" : "", `${YEARS[y]}：${ROLE_N[role]}`]);
+    }
+    const c = cup = playCup(L, y, z);
+    if (c && c.lv > 0) ev.push([c.lv >= c.max - 1 ? "good" : "", `${YEARS[y]}：${c.text}`]);   // ログは勝ち上がったときだけ
+    if (c && c.boost) ev.push(["good", `${c.boost === 10 ? "優勝" : "準優勝"}ボーナス：全能力 +${c.boost}`]);
+    if (y === 11 && honors(L, z)) ev.push(["good", `12年生：${L.honor}`]);
+    // 進学（スカウト）は、その年の大会のあとに決める（大会画面のチーム名が進学先にならないように）
+    if (y === 4) {
+      if (z > SCOUT.ms.z) { L.offer = "ms"; ev.push(["good", `AAUの強豪クラブからスカウトが来た（同学年の${SCOUT.ms.top}）`]); }
+      else setMS(L, false);
+    }
+    if (y === 7) {
+      if (z > SCOUT.hs.z) { L.offer = "hs"; ev.push(["good", `強豪プレップスクールからスカウトが来た（同学年の${SCOUT.hs.top}）`]); }
+      else setHS(L, false);
+    }
+  } else if (y === 7) setHS(L, false);
+  return { res, ev, cup };
+}
+// 大学のスカウト
+// 大会の結果もスカウトの目に入る：ハイスクールの一番いい結果（優勝で+0.25）、ミドルスクールのAAU全米選手権（優勝で+0.08）、12年生の選抜（州選抜+0.15・全米オールスター+0.3）
+// 大学の境目（CAL.r）はこの値で試算し直すので、D1〜JUCOに進む人の割合は変わらない
+function cupBonus(L) {
+  const best = ks => L.cups.filter(c => ks.includes(c.k)).reduce((m, c) => Math.max(m, c.lv / c.max), 0);
+  return .25 * best(["hs", "pre"]) + .08 * best(["aau"]) + (L.honor ? (L.honor.startsWith("全米") ? .3 : .15) : 0);
+}
+function recruitValue(L) {
+  const rb = { ace: .35, star: .25, bench: 0, jv: -.4 }[L.role] || 0;
+  return zAt(L, 11) + (L.hsElite ? .3 : 0) + rb + cupBonus(L) + gauss() * .35;
+}
+function recruit(L) {
+  L.hsScore = score(L);
+  const v = recruitValue(L);
+  L.level = v > CAL.r[0] ? "D1" : v > CAL.r[1] ? "D2" : v > CAL.r[2] ? "D3" : v > CAL.r[3] ? "JUCO" : null;
+  L.luck = gauss() * 1.5; L.cy = 0;
+}
+const draftValue = L => score(L) + LV[L.level].b + L.luck;
+// 大学の1年
+function collegeStep(L) {
+  const k = L.cy, lv = LV[L.level], ev = [];
+  rollRush(L, RUSH_COL[L.gtype][Math.min(k, 3)], `大学${k + 1}年`, ev);
+  const res = spinYear(L, [1, 1, .95, .95][k] * lv.env);
+  L.cy++;
+  L.dv = draftValue(L);
+  if (CAL.ready && L.level === "D1" && L.cy < 4 && L.dv > CAL.dvTop[Math.floor(CAL.dvTop.length * .5)]) { L.early = true; ev.push(["good", `大学${L.cy}年で大学を去り、NBAドラフトにアーリーエントリー`]); }
+  return { res, ev, done: L.early || L.cy >= lv.n };
+}
+
+/* ---------- 確率合わせ（約15万人分の人生を試算） ---------- */
+async function calibrate() {
+  const N1 = 30000, N2 = 150000, REP = 3;
+  // 1回目：学年ごとの平均とばらつき
+  const sum = new Float64Array(12), sq = new Float64Array(12);
+  for (let i = 0; i < N1; i++) {
+    const L = newLife("", null);
+    for (let y = 0; y < 12; y++) { schoolStep(L); const s = score(L); sum[y] += s; sq[y] += s * s; }
+    if (i % 5000 === 4999) await sleep(0);
+  }
+  CAL.M = [...sum].map(s => s / N1);
+  CAL.S = [...sq].map((s, y) => Math.sqrt(s / N1 - CAL.M[y] ** 2));
+  // 2回目：出来事あり。学年ごとの順位表と大学の境目
+  CAL.events = true;
+  CAL.ys = Array.from({ length: 12 }, () => new Float32Array(N2));
+  const recs = new Float32Array(N2), keep = [];
+  for (let i = 0; i < N2; i++) {
+    const L = newLife("", null);
+    for (let y = 0; y < 12; y++) {
+      schoolStep(L);
+      if (L.offer) answerOffer(L, rng() < .5);
+      CAL.ys[y][i] = score(L);
+    }
+    const v = recruitValue(L);
+    recs[i] = v;
+    if (v > 1.0) keep.push([L, v]);
+    if (i % 5000 === 4999) await sleep(0);
+  }
+  CAL.ys.forEach(a => a.sort());
+  const rs = Float32Array.from(recs).sort();
+  const q = top => rs[Math.floor(N2 * (1 - top))];
+  CAL.r = [q(.010), q(.020), q(.034), q(.049)];
+  // 3回目：大学に進んだ人だけ大学4年分を試算し、ドラフトの境目を決める
+  const dvs = [];
+  for (const [L0, v] of keep) {
+    const level = v > CAL.r[0] ? "D1" : v > CAL.r[1] ? "D2" : v > CAL.r[2] ? "D3" : v > CAL.r[3] ? "JUCO" : null;
+    if (!level) continue;
+    for (let r = 0; r < REP; r++) {
+      const L = { ...L0, vals: L0.vals.slice(), rushYears: [], level, luck: gauss() * 1.5, cy: 0 };
+      let done = false;
+      while (!done) done = collegeStep(L).done;
+      dvs.push(L.dv);
+    }
+  }
+  dvs.sort((a, b) => b - a);
+  const at = share => dvs[Math.min(dvs.length - 1, Math.floor(N2 * REP * share))];
+  CAL.draft = at(.00036);
+  CAL.pro = at(.005);
+  CAL.dvTop = dvs.filter(d => d > CAL.draft);
+  CAL.ready = true;
+}
+function rankAt(y, s) {
+  const a = CAL.ys[y];
+  let lo = 0, hi = a.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= s) lo = m + 1; else hi = m; }
+  return clamp(Math.round((a.length - lo) / a.length * COHORT) + 1, 1, COHORT);
+}
+
+/* ---------- NBA・海外のキャリア ---------- */
+function nbaCareer(L) {
+  const above = CAL.dvTop.filter(d => d > L.dv).length, u = above / CAL.dvTop.length;
+  const pickNo = clamp(1 + Math.floor(u * 60 + gauss() * 3), 1, 60);
+  // 指名順位が高いほど強い（能力は99で頭打ちになるので、指名された人の中での位置で決める）
+  let s = 15 * (1 - u) ** 3 - 2 + gauss() * 2, age = L.early ? 18 + L.cy : 22, team = pick(TEAMS);
+  const seasons = []; let allstar = 0, mvp = 0, rings = 0, roy = false;
+  while (true) {
+    s += (age < 24 ? 1.0 : age < 28 ? .4 : age < 31 ? 0 : age < 34 ? -.9 : -1.6) + gauss() * .7;
+    const ppg = Math.max(.8, 2 + s * 1.6 + gauss() * 1.5), notes = [];
+    if (seasons.length && rng() < .12) team = pick(TEAMS.filter(t => t !== team));
+    if (!seasons.length && ppg > 14 && rng() < .5) { roy = true; notes.push("新人王"); }
+    if (s > 10 && rng() < sigm((s - 14) * .9)) { allstar++; notes.push("オールスター"); }
+    if (s > 15 && rng() < sigm((s - 19) * 1.2) * .5) { mvp++; notes.push("MVP"); }
+    // 優勝：1シーズンあたり平均 1/30（30チームで優勝は1つ）。強い選手ほど少し高い。
+    // 現実の目安：NBAでプレーした選手のうち、優勝を1回以上経験したのは約12%（4,374人中512人, 2020年時点の集計）
+    if (rng() < (1 + Math.max(0, s) / 12) / 30 * .61) { rings++; notes.push("優勝"); }
+    // 試合数・リバウンド・アシスト（ポジションで出方を変える。得点15点のときの目安：PG 4.0R/6.5A … C 9.5R/1.8A）
+    const gp = clamp(Math.round(52 + s * 2.2 + gauss() * 12), 8, 82);
+    // 得点が多い人ほど伸びるが、伸び方はゆるやか（(得点/15)^0.55）。上限に張り付かないようにする
+    const k = (ppg / 15) ** .55;
+    const rpg = clamp(.5 + k * [4.0, 4.3, 5.6, 7.6, 9.5][L.pos] * (.85 + rng() * .3), .3, 18);
+    const apg = clamp(.3 + k * [6.5, 3.6, 3.0, 2.2, 1.8][L.pos] * (.85 + rng() * .3), .1, 13);
+    seasons.push({ age, team, ppg, rpg, apg, gp, notes });
+    age++;
+    let pc = clamp(.5 + s * .05, .2, .95);
+    if (age >= 35) pc *= .6;
+    if (age >= 41 || rng() > pc) break;
+  }
+  const hof = allstar >= 8 || (mvp >= 1 && allstar >= 5) || (rings >= 3 && allstar >= 5);
+  const ppgAvg = seasons.reduce((a, b) => a + b.ppg, 0) / seasons.length;
+  // 通算成績（試合数で重み付け）
+  const games = seasons.reduce((a, b) => a + b.gp, 0), sum = k => seasons.reduce((a, b) => a + b[k] * b.gp, 0);
+  const career = { games, pts: Math.round(sum("ppg")), reb: Math.round(sum("rpg")), ast: Math.round(sum("apg")),
+    ppg: sum("ppg") / games, rpg: sum("rpg") / games, apg: sum("apg") / games, retireAge: seasons[seasons.length - 1].age,
+    bestPpg: Math.max(...seasons.map(x => x.ppg)) };
+  // 所属チームの流れ（同じチームが続いた年はまとめる）
+  career.teams = seasons.reduce((a, x, i) => { const last = a[a.length - 1]; if (last && last.team === x.team) last.n++; else a.push({ team: x.team, from: i + 1, n: 1 }); return a; }, []);
+  L.pro = { pickNo, team: seasons[0].team, seasons, allstar, mvp, rings, roy, hof, ppgAvg, career };
+}
+
+/* ---------- 画面 ---------- */
+let L = null, busy = false, auto = false, fast = false, posSel = null;
+
+function buildStatic() {
+  $("posSeg").innerHTML = `<button class="on" data-p="-1">おまかせ</button>` + POS.map((p, i) => `<button data-p="${i}" title="${p[1]}">${p[0]}</button>`).join("");
+  $("posSeg").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    [...$("posSeg").children].forEach(x => x.classList.toggle("on", x === b));
+    posSel = b.dataset.p === "-1" ? null : Number(b.dataset.p);
+  };
+  $("grid").innerHTML = ABIL.map(() => `<div><div class="ah"><span class="an"></span><span class="ag"></span></div><div class="box"><span class="v">?</span></div><div class="vb"><i></i></div></div>`).join("");
+  $("gbox").onclick = () => { if (!$("spin").disabled && $("spin").style.visibility !== "hidden") step(); };
+  $("tierTbl").innerHTML = "<tr><th>色</th><th>伸び</th><th class='r'>基本の出やすさ</th></tr>" +
+    TIERS.map((t, i) => `<tr><td><span class="chip t${i}"></span>${t.name}</td><td>+${t.lo}${t.hi > t.lo ? "〜" + t.hi : ""}</td><td class="r">${t.p}%</td></tr>`).join("");
+  $("talTbl").innerHTML = "<tr><th>素質</th><th class='r'>出やすさ</th><th class='r'>上の色の出やすさ</th></tr>" +
+    TAL_P.map((p, i) => `<tr><td>設定${i + 1}</td><td class="r">${Math.round(p * 100)}%</td><td class="r">×${TAL_M[i].toFixed(2)}</td></tr>`).join("");
+  document.querySelectorAll("[data-rules]").forEach(b => b.onclick = () => $("rules").classList.remove("hidden"));
+  $("closeRules").onclick = () => $("rules").classList.add("hidden");
+  $("rules").onclick = e => { if (e.target.id === "rules") $("rules").classList.add("hidden"); };
+  showCounts();
+}
+function showCounts() {
+  $("lifeNo").textContent = `${store.get("lives", 0) + 1}回目の人生`;
+  const b = store.get("best", null);
+  $("best").textContent = b ? `最高到達：${b}` : "";
+}
+const yearLabel = () => L.phase === "school" ? YEARS[Math.min(11, L.y)] : L.phase === "college" ? `大学${Math.min(LV[L.level].n, L.cy + 1)}年` : "NBA";
+const total = L => L.vals.reduce((a, b) => a + b, 0);
+// いま回す年（回し終えた直後はその年）の名前
+const curLabel = () => L.phase === "college" ? `大学${Math.max(1, L.cy)}年` : YEARS[clamp(L.y - 1, 0, 11)];
+function renderProg() {
+  const college = L.phase === "college" || (L.phase === "done" && L.level);
+  const n = college ? LV[L.level].n : 12, hist = college ? L.histC : L.hist, done = college ? L.cy : L.y;
+  $("prog").style.gridTemplateColumns = `repeat(${n},1fr)`;
+  $("prog").innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < done ? "c" + hist[i] : i === done ? "now" : ""}"></i>`).join("");
+  $("plbl").innerHTML = college ? `<span>大学（${LV[L.level].name}）</span>`
+    : innerWidth <= 420   // スマホ幅は短い名前（長いと隣とくっつく）
+      ? `<span style="flex:5">エレメンタリー</span><span style="flex:3">ミドル</span><span style="flex:4">ハイスクール</span>`
+      : `<span style="flex:5">エレメンタリー</span><span style="flex:3">ミドルスクール</span><span style="flex:4">ハイスクール</span>`;
+}
+function render() {
+  $("yr").textContent = (L.phase === "school" && L.y === 0) ? YEARS[0] : curLabel();
+  $("team").textContent = L.phase === "college" ? LV[L.level].name : L.team;
+  if (L.phase === "school") {
+    $("rankLbl").textContent = "同学年 140,000人中";
+    $("rk").textContent = L.y ? fmt(rankAt(L.y - 1, score(L))) : "-";
+  }
+  $("tot").textContent = total(L);
+  [...$("grid").children].forEach((el, j) => {
+    const v = L.vals[j], g = gradeOf(v);
+    el.querySelector(".an").innerHTML = (innerWidth <= 420 ? ABIL_S[j] : ABIL[j]) + (j === L.good ? "<em>得意</em>" : j === L.bad ? '<em class="weak">苦手</em>' : "");
+    el.querySelector(".ag").innerHTML = `<b style="color:${g[2]}">${g[1]}</b><span>${v}</span>`;
+    el.querySelector(".vb i").style.width = v + "%";
+  });
+  renderProg();
+  const age = 6 + Math.min(12, L.y) + (L.phase === "college" ? L.cy : 0);
+  const fr = [.66, .69, .72, .75, .78, .81, .85, .89, .93, .96, .98, .99, 1][Math.min(12, L.y)];
+  const shift = L.phase === "school" && L.y < 12 ? [.02, 0, -.03][L.gtype] : 0;
+  const h = L.phase === "school" ? Math.round(L.H * clamp(fr + shift, .6, 1)) : L.H;
+  $("meta").innerHTML = (L.genius ? `<span class="gen">天才</span>` : "") + `<span>${L.name}</span><span>${L.country}出身</span><span>${POS[L.pos][1]}（重視：${POS_KEY[L.pos]}）</span><span>${age}歳</span><span>身長 <b>${ftIn(h)}</b></span>`;
+  setRush();
+}
+// 成長期RUSHの表示（野球版と同じ「○年目　継続率60%」）。4年目は次がないので「最終年」
+function setRush() {
+  const b = $("rushBan");
+  b.classList.toggle("on", L.rush > 0);
+  if (L.rush > 0) b.innerHTML = `成長期 RUSH<span class="rr">${L.rush}年目　${L.rush < RUSH_MAX ? `継続率${Math.round(RUSH_KEEP * 100)}%` : "最終年"}</span>`;
+}
+function addLog(list) {
+  for (const [c, t] of list) { const d = document.createElement("div"); d.className = c; d.textContent = t; $("log").prepend(d); }
+}
+async function animate(res) {
+  const boxes = [...document.querySelectorAll("#grid .box")];
+  const show = (j, t, g) => { boxes[j].className = "box b" + t; boxes[j].firstChild.textContent = "+" + g; };
+  if (fast) { res.forEach((r, j) => show(j, r.t, r.g)); return; }
+  // +0からの復活（野球版と同じ）：結果は変えず、虹が出た年の3回に1回、虹の枠をいったん「+0」で止めて、最後に爆発して虹に変える
+  const rv = res.findIndex(r => r.t === 6) >= 0 && rng() < .33 ? res.findIndex(r => r.t === 6) : -1;
+  const shown = res.map((r, j) => j === rv ? { t: 0, g: 0 } : r);   // 止まるときに見せる色（復活の枠は+0）
+  const top = Math.max(...shown.map(r => r.t));                     // カットインや待ち時間も見せる色で決める（復活がばれないように）
+  // いい色が出る年は、+の数値が止まる前にコーチの顔とひとことが割り込む（虹は必ず、金は6割、赤は3割5分）
+  // カットインの間も枠は回り続け、カットインが抜けてから数値が止まる
+  const cut = top === 6 || (top === 5 && Math.random() < .6) || (top === 4 && Math.random() < .35);
+  const wait = cut ? 1400 : 0;
+  if (cut) { cutIn(top); $("gbox").dataset.cut = top; }   // 枠もカットインの色に（このanimateの終わりで戻す）
+  try {
+  // ふつうの枠は左から順に止まる。金・虹の枠はふつうの枠が全部止まってから、1つずつゆっくり止まる
+  // （数字の切り替わりがだんだん遅くなり、枠が白く脈打つ。金は約1.6秒、虹は約2.4秒かけて確定）
+  const stopAt = shown.map((r, j) => wait + 420 + j * 110), slowFrom = shown.map(() => Infinity);
+  let next = wait + 420 + 5 * 110 + 250;
+  shown.map((r, j) => [r.t, j]).filter(([t]) => t >= 5).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([t, j]) => {
+    slowFrom[j] = next; stopAt[j] = next + (t === 6 ? 2400 : 1600); next = stopAt[j] + 350;
+  });
+  const nextChange = shown.map(() => 0), landed = shown.map(() => false);
+  const t0 = performance.now();
+  await new Promise(done => {
+    const tick = () => {
+      const t = performance.now() - t0; let all = true;
+      boxes.forEach((_, j) => {
+        if (t < Math.min(stopAt[j], slowFrom[j])) { all = false; const k = R(0, 4); show(j, k, R(TIERS[k].lo, TIERS[k].hi)); }
+        else if (t < stopAt[j]) {   // ゆっくり（切り替わりの間隔を 90ms→480ms に）
+          all = false;
+          if (t >= nextChange[j]) {
+            const p = (t - slowFrom[j]) / (stopAt[j] - slowFrom[j]), k = R(1, 5);
+            show(j, k, R(TIERS[k].lo, TIERS[k].hi)); boxes[j].classList.add("reach");
+            nextChange[j] = t + 90 + 390 * p * p;
+          }
+        } else if (!landed[j]) {
+          landed[j] = true; show(j, shown[j].t, shown[j].g);
+          if (shown[j].t >= 5) { void boxes[j].offsetWidth; boxes[j].classList.add("land"); }
+        }
+      });
+      if (all) done(); else setTimeout(tick, 30);
+    };
+    tick();
+  });
+  setTimeout(() => boxes.forEach(b => b.classList.remove("land")), 700);
+  if (rv >= 0) { await reviveSeq(boxes[rv], rv, res[rv].g); return rv; }
+  await sleep(top >= 6 ? 900 : top >= 5 ? 550 : 250);
+  return -1;
+  } finally { delete $("gbox").dataset.cut; }
+}
+// 復活：+0の枠が消えかける → 画面がプツンと切れて真っ暗・無音 → 虹の大爆発で+の数値が出て「復活」
+async function reviveSeq(box, j, g) {
+  const ov = $("rv");
+  await sleep(520);
+  box.classList.add("dying"); await sleep(560);
+  ov.className = "rv crt"; await sleep(1350);                       // 画面が切れて真っ暗
+  box.classList.remove("dying");
+  box.className = "box b6 land"; box.firstChild.textContent = "+" + g;
+  const r = box.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const cols = ["#ff4d4d", "#ffb02e", "#ffe14d", "#3ddc84", "#3da5ff", "#a86bff", "#fff"];
+  $("rvParts").innerHTML = Array.from({ length: 90 }, () => {
+    const a = rng() * Math.PI * 2, d = 120 + rng() * 380;
+    return `<i style="left:${cx}px;top:${cy}px;background:${pick(cols)};--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d + 120).toFixed(0)}px;animation-delay:${(rng() * .12).toFixed(2)}s"></i>`;
+  }).join("");
+  $("rvSub").textContent = `${ABIL[j]} +${g}`;
+  ov.className = "rv boom";
+  document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+  await sleep(2300);
+  ov.className = "rv"; $("rvParts").innerHTML = ""; box.classList.remove("land"); document.body.classList.remove("shake");
+}
+const CUT_WORD = { 4: "化けたな", 5: "こいつは本物だ", 6: "とんでもない\n奴が来た…" };
+async function cutIn(t) {
+  const el = $("cut");
+  el.dataset.t = t; $("cutText").textContent = CUT_WORD[t];
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  await sleep(1250);
+  el.classList.remove("go");
+}
+// ドラフトで指名されたときのカットイン（「最後までとばす」のときも出す）
+async function draftCutIn(rnd, no, team) {
+  const el = $("cut");
+  el.classList.add("draft"); el.dataset.t = "";
+  $("cutText").innerHTML = `<small>NBAドラフト</small>${rnd}巡目 ${no}位<small>${team}</small><small>が指名！</small>`;
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  await sleep(2600);
+  el.classList.remove("go", "draft");
+  $("cutText").textContent = "";
+}
+
+/* ---------- 大会の画面（野球版と同じ流れ：段を1つずつ光らせて勝ち・敗退を出す） ---------- */
+// どの大会画面も先にロスター発表（エース／スタメン／ベンチ入り／JVかベンチ外）。画面をタップすると早送り。オートのときは結果のあと自動で閉じる
+async function tourScreen(c) {
+  const el = $("tour"), lad = $("tnLad"), res = $("tnRes"), btn = $("tnBtn"), ros = $("tnRoster");
+  const steps = CUP_RD[c.k].flat().map(r => r[0]), n = steps.length;
+  $("tnStage").textContent = YEARS[c.y].replace(/（.*）/, "");
+  $("tnTitle").textContent = CUP_SCREEN[c.y];
+  $("tnTeam").textContent = `${c.team || L.team}・${CUPS[c.k].name}`;
+  // 大会前のロスター発表（5年生・8年生・12年生のどれでも）。JVで出場なしの記録には role がないので jv
+  const role = c.role || (c.lv < 0 ? "jv" : L.role);
+  lad.innerHTML = steps.map((s, i) => `<li data-d="${Math.ceil((i + 1) / n * 4)}"><span>${s}</span><em></em></li>`).join("");
+  res.className = "tn-res"; btn.hidden = true; $("tnConf").innerHTML = "";
+  ros.hidden = !role; lad.hidden = !!role;
+  el.classList.remove("hidden");
+  let quick = false; const speed = () => { quick = true; };
+  el.addEventListener("click", speed);
+  const w = ms => sleep(quick ? Math.min(ms, 60) : ms);
+
+  if (role) {   // ロスター発表（ルーレットで立ち位置が決まる）
+    const v = $("tnRole"); ros.dataset.r = ""; v.textContent = "?";
+    await w(450);
+    const t0 = performance.now(), names = ["ace", "star", "bench", c.y >= 8 ? "jv" : "out"].map(k => ROLE_N[k]);
+    while (performance.now() - t0 < (quick ? 150 : 1200)) { v.textContent = names[R(0, names.length - 1)]; await sleep(70); }
+    v.textContent = ROLE_N[role]; ros.dataset.r = role;
+    quick = false; await w(1400); quick = false;
+    ros.hidden = true; lad.hidden = false;
+  }
+  if (c.lv < 0) {   // JVは出場なし
+    $("tnLabel").textContent = "出場なし"; $("tnLine").textContent = "JVなので、最後の大会はスタンドから応援した";
+    res.classList.add("on");
+  } else {
+    const rows = [...lad.children]; await w(400);
+    for (let i = 0; i < n; i++) {
+      const li = rows[i]; li.classList.add("now"); await w(i < n - 3 ? 380 : 560); li.classList.remove("now");   // 終盤ほどじっくり
+      if (c.rd > i) { li.classList.add("win"); li.querySelector("em").textContent = "勝ち"; await w(i < n - 3 ? 140 : 260); }
+      else { li.classList.add("lose"); li.querySelector("em").textContent = "敗退"; await w(450); break; }
+    }
+    $("tnLabel").textContent = c.detail;
+    $("tnLine").textContent = c.y === 11 && L.honor ? L.honor : `${CUPS[c.k].name}（${YEARS[c.y].replace(/（.*）/, "")}）`;
+    if (c.lv === c.max) { res.classList.add("top"); confetti(); $("tnLine").textContent += "　優勝ボーナス：全能力 +10"; }
+    else if (c.lv === c.max - 1) res.classList.add("gold");
+    if (c.boost === 5) $("tnLine").textContent += "　準優勝ボーナス：全能力 +5";
+    if (role === "out") $("tnLine").textContent += "　（ベンチ外・スタンドから応援）";
+    res.classList.add("on");
+  }
+  el.removeEventListener("click", speed);
+  await sleep(quick ? 250 : 650);
+  if (auto) await sleep(1200);
+  else { btn.hidden = false; await new Promise(r => btn.onclick = r); }
+  el.classList.add("hidden");
+}
+// 優勝したときの紙吹雪
+function confetti(box = $("tnConf")) {
+  const cols = ["#ff4d4d", "#ffe14d", "#3ddc84", "#3da5ff", "#a86bff", "#ffb02e", "#fff"];
+  box.innerHTML = Array.from({ length: 70 }, () =>
+    `<i style="left:${R(0, 100)}%;background:${pick(cols)};animation-delay:${(rng() * .6).toFixed(2)}s;animation-duration:${(1.6 + rng() * 1.4).toFixed(2)}s;--x:${R(-60, 60)}px;--r:${R(180, 900)}deg"></i>`).join("");
+}
+
+async function step() {
+  if (busy || !L) return;
+  busy = true; $("spin").disabled = true;
+  try {
+    if (L.phase === "school") {
+      $("yr").textContent = YEARS[L.y];
+      $("gtitle").textContent = `${YEARS[L.y]}の成長`;
+      const { res, ev, cup } = schoolStep(L);
+      L.hist.push(Math.max(...res.map(r => r.t)));
+      setRush();
+      const rv = await animate(res);
+      res.forEach(r => { if (r.t === 6) ev.push(["good", "虹！ 大きく伸びた"]); });
+      if (rv >= 0) ev.push(["good", `復活！ ${ABIL[rv]} +${res[rv].g}`]);
+      addLog(ev); render();
+      if (cup && CUP_SCREEN[cup.y] && !fast) await tourScreen(cup);   // 各学校の最後の大会は専用の画面で見せる
+      if (L.offer) { showChoice(true); return; }
+      if (L.y === 12) await afterHS();
+    } else if (L.phase === "college") {
+      $("yr").textContent = `大学${L.cy + 1}年`;
+      $("gtitle").textContent = `大学${L.cy + 1}年の成長`;
+      const { res, ev, done } = collegeStep(L);
+      L.histC.push(Math.max(...res.map(r => r.t)));
+      setRush();
+      const rv = await animate(res);
+      if (rv >= 0) ev.push(["good", `復活！ ${ABIL[rv]} +${res[rv].g}`]);
+      addLog(ev); render();
+      if (done) await afterCollege();
+    }
+  } finally {
+    busy = false; $("spin").disabled = false;
+  }
+  if (L.phase === "done") return finish();
+  if (auto && !L.offer) setTimeout(step, fast ? 0 : 350);
+}
+// 進路を選ぶボタンの絵（[画像, 切り抜く位置]）。まだ無いものは null（片方だけあるときは、無い方は暗い枠だけ出す）
+const FORK_IMG = {
+  ms: [["images/fork-club.webp", "50% 30%"], ["images/fork-school.webp", "50% 60%"]],                                       // AAUの強豪クラブ／ミドルスクールのバスケ部
+  hs: [["images/fork-elite.webp", "55% 45%"], ["images/fork-public.webp", "50% 35%"]],       // 強豪プレップスクール／地元の公立ハイスクール
+};
+function showChoice(on) {
+  $("choice").classList.toggle("hidden", !on);
+  $("spin").style.visibility = on ? "hidden" : "";
+  if (on) {
+    const ms = L.offer === "ms", [a, b] = $("choice").querySelectorAll("button"), imgs = FORK_IMG[ms ? "ms" : "hs"];
+    $("scoutKicker").textContent = `同学年の${SCOUT[ms ? "ms" : "hs"].top}`;
+    $("scoutTitle").textContent = ms ? "AAUの強豪クラブから誘いが来た" : "強豪プレップスクールからスカウトが来た";
+    $("scoutSay").textContent = ms ? "「うちで、全米の強いやつらと戦ってみないか」" : "「うちに来れば、D1のコーチが毎週見に来るぞ」";
+    const fimg = im =>imgs.some(Boolean) ? `<span class="fimg"${im ? ` style="background-image:url('${im[0]}');background-position:${im[1]}"` : ""}></span>` : "";
+    a.innerHTML = fimg(imgs[0]) + (ms ? "AAUの強豪クラブ<small>伸びやすい・強い相手と戦える</small>" : "強豪プレップスクール<small>伸びやすい・試合に出にくい</small>");
+    b.innerHTML = fimg(imgs[1]) + (ms ? "ミドルスクールのバスケ部<small>いつもの仲間と</small>" : "地元の公立ハイスクール<small>試合に出やすい</small>");
+  }
+  if (on) auto = false, fast = false, $("autoBtn").textContent = "オート：OFF";
+}
+async function afterHS() {
+  recruit(L);
+  const rk = rankAt(11, L.hsScore);
+  L.hsRank = rk;
+  if (!fast) await pathScreen(rk);   // 進路の画面（野球版の「進路」と同じ流れ）
+  if (!L.level) {
+    addLog([["bad", `ハイスクール卒業：大学からの誘いはなかった（同学年 ${fmt(rk)}位）`]]);
+    L.phase = "done"; return;
+  }
+  addLog([["good", `ハイスクール卒業：${LV[L.level].name} に進学（同学年 ${fmt(rk)}位）`]]);
+  L.phase = "college"; render();
+}
+/* ---------- 進路の画面（ハイスクール卒業時） ----------
+   野球版と同じく、文字が1行ずつ浮かび上がる。大学なら「大学でバスケを続ける」→ 進学先（色つき）→「あと○年、能力を伸ばせる。NBAへの道は、まだ続いている。」
+   D1は虹色と紙吹雪、D2は金。進学しないときは「ここでバスケを終えた」。タップで早送り、オートのときは自動で閉じる */
+const PATH_TOP = { D1: "上位1%", D2: "上位2%", D3: "上位3.4%", JUCO: "上位5%" };   // 同学年の中で、そのレベル以上に進む人の割合（CAL.r の境目）
+async function pathScreen(rk) {
+  const el = $("path"), body = $("pathBody"), btn = $("pathBtn"), lv = L.level;
+  body.innerHTML = ""; btn.hidden = true; $("pathConf").innerHTML = "";
+  $("pathK").textContent = `12年生・進路（同学年 ${fmt(rk)}位）`;
+  const add = (cls, html) => { const d = document.createElement("div"); d.className = "pv " + cls; d.innerHTML = html; body.appendChild(d); return d; };
+  let quick = false; const speed = () => { quick = true; }; el.addEventListener("click", speed);
+  const reveal = async (d, ms) => { d.classList.add("on"); await sleep(quick ? 60 : ms); };
+  el.classList.remove("hidden");
+  if (lv) {
+    const img = add("p-scout", ""), a = add("p-title", "大学でバスケを続ける"),
+      k = add("p-kick", `大学のスカウトから声がかかった（同学年の${PATH_TOP[lv]}）`),
+      b = add("p-lv lv-" + lv, LV[lv].name),
+      c = add("p-sub", `あと${LV[lv].n}年、能力を伸ばせる。<br>NBAへの道は、まだ続いている。`);
+    await sleep(quick ? 60 : 350);
+    await reveal(img, 400); await reveal(a, 700); await reveal(k, 900);
+    await sleep(quick ? 60 : 500); await reveal(b, 0);
+    if (lv === "D1") confetti($("pathConf"));
+    await sleep(quick ? 60 : 900); await reveal(c, 600);
+    btn.textContent = `${LV[lv].name}へ`;
+  } else {
+    const a = add("p-title", "ここでバスケを終えた"),
+      b = add("p-sub", `大学からの誘いはなかった。<br>${pick(["週末は地元のストリートコートでプレーしている", "母校のミドルスクールでコーチを手伝っている", "社会人リーグでバスケを続けている", "NBAの試合は毎晩欠かさず見ている"])}`);
+    await sleep(quick ? 60 : 350); await reveal(a, 900); await reveal(b, 700);
+    btn.textContent = "結果を見る";
+  }
+  el.removeEventListener("click", speed);
+  if (auto) await sleep(1400);
+  else { btn.hidden = false; await new Promise(r => btn.onclick = r); }
+  el.classList.add("hidden");
+}
+async function afterCollege() {
+  L.rush = 0;
+  if (L.dv > CAL.draft) {
+    nbaCareer(L);
+    const p = L.pro, rnd = p.pickNo <= 30 ? 1 : 2, no = rnd === 1 ? p.pickNo : p.pickNo - 30;
+    addLog([["good", `NBAドラフト ${rnd}巡目 ${no}位で ${p.team} が指名！`]]);
+    await draftCutIn(rnd, no, p.team);
+    L.phase = "pro";
+    await showPro();
+  } else if (L.dv > CAL.pro) {
+    L.abroad = { where: pick(ABROAD), years: R(2, 9) };
+    addLog([["", "NBAドラフトでは指名されなかった"], ["good", `${L.abroad.where}とプロ契約`]]);
+  } else {
+    addLog([["bad", "大学でバスケットボールを終えた"]]);
+  }
+  L.phase = "done";
+}
+async function showPro() {
+  const p = L.pro;
+  $("proPanel").style.display = "";
+  $("proHead").textContent = `NBAキャリア（ドラフト全体${p.pickNo}位）`;
+  $("proTbl").innerHTML = "<tr><th>年</th><th>年齢</th><th>チーム</th><th class='r'>平均得点</th><th>できごと</th></tr>";
+  for (let i = 0; i < p.seasons.length; i++) {
+    const s = p.seasons[i];
+    $("proTbl").insertAdjacentHTML("beforeend", `<tr><td>${i + 1}</td><td>${s.age}</td><td>${s.team}</td><td class="r">${s.ppg.toFixed(1)}</td><td>${s.notes.join("・")}</td></tr>`);
+    if (!fast) await sleep(320);
+  }
+}
+
+/* ---------- 結果 ---------- */
+// NBA入りした人の最終キャリア（通算成績・受賞・所属チームの流れ・シーズンごとの成績）
+function careerHTML(p) {
+  const c = p.career, f1 = v => v.toFixed(1);
+  // 優勝はトロフィーの絵を1回につき1つ並べる（images/trophy.png。白い背景は透明にしてある）
+  const awards = [p.hof && "殿堂入り", p.mvp && `MVP ×${p.mvp}`, p.allstar && `オールスター ×${p.allstar}`, p.roy && "新人王"].filter(Boolean);
+  const years = p.seasons.map((s, i) => s.notes.includes("優勝") ? i + 1 : 0).filter(Boolean);
+  const rings = p.rings ? `<div class="rings"><div class="rings-h">NBAチャンピオン ×${p.rings}</div><div class="rings-row">${years.map(y => `<figure><img src="images/trophy.png" alt="優勝トロフィー"><figcaption>${y}年目</figcaption></figure>`).join("")}</div></div>` : "";
+  return `<div class="career">
+    <div class="career-h">NBA 最終キャリア<span>${p.seasons[0].age}歳でデビュー → ${c.retireAge}歳で引退</span></div>
+    <div class="cstats">
+      <div><b>${p.seasons.length}</b><span>シーズン</span></div>
+      <div><b>${fmt(c.games)}</b><span>試合</span></div>
+      <div><b>${fmt(c.pts)}</b><span>通算得点</span></div>
+      <div><b>${f1(c.ppg)}</b><span>平均得点</span></div>
+      <div><b>${f1(c.rpg)}</b><span>平均リバウンド</span></div>
+      <div><b>${f1(c.apg)}</b><span>平均アシスト</span></div>
+    </div>
+    ${rings}
+    ${awards.length ? `<div class="awards">${awards.map(a => `<span>${a}</span>`).join("")}</div>` : p.rings ? "" : `<div class="muted" style="font-size:12px">主な受賞なし（シーズン最高 ${f1(c.bestPpg)}得点）</div>`}
+    <div class="teams">${c.teams.map(t => `<span><b>${t.team}</b>${t.n}年</span>`).join("<i>→</i>")}</div>
+    <details class="seasons"><summary>シーズンごとの成績</summary>
+      <div class="stbl"><table class="s"><tr><th>年</th><th>年齢</th><th>チーム</th><th class="r">試合</th><th class="r">得点</th><th class="r">リバ</th><th class="r">アシ</th><th>できごと</th></tr>
+      ${p.seasons.map((s, i) => `<tr><td>${i + 1}</td><td>${s.age}</td><td>${s.team.split("・")[0]}</td><td class="r">${s.gp}</td><td class="r">${f1(s.ppg)}</td><td class="r">${f1(s.rpg)}</td><td class="r">${f1(s.apg)}</td><td>${s.notes.join("・")}</td></tr>`).join("")}</table></div>
+    </details>
+  </div>`;
+}
+function reachOf() {
+  if (L.pro) return L.pro.hof ? [8, "NBA殿堂入り"] : L.pro.mvp ? [7, "NBA MVP"] : L.pro.allstar ? [7, "NBAオールスター"] : [6, "NBA選手"];
+  if (L.abroad) return [5, `プロ選手（${L.abroad.where}）`];
+  if (L.level) return [{ D1: 4, D2: 3, D3: 2, JUCO: 1 }[L.level], LV[L.level].name];
+  return [0, "ハイスクールでバスケを終えた"];
+}
+function titleOf(reach) {
+  if (L.rainbow >= 2) return "虹を呼ぶ男";
+  if (reach >= 8) return "伝説";
+  if (L.genius) return reach <= 1 ? "消えた天才" : "生まれつきの天才";
+  if (L.early) return "ワンアンドダン";
+  if (L.gtype === 2 && reach >= 4) return "遅咲きの花";
+  if (L.gtype === 0 && reach <= 1 && L.talent >= 3) return "かつての神童";
+  if (L.H >= 205) return "そびえ立つ壁";
+  if (L.H <= 175 && reach >= 3) return "小さな巨人";
+  if (L.role === "ace") return L.hsElite ? "名門のエース" : "公立のエース";
+  if (L.role === "jv") return "ベンチを温めた4年間";
+  return "コートの住人";
+}
+// 結果画面の六角形のグラフ（6つの能力。外側が99。目盛りは20・40・60・80。頂点にランクの色の点、外に能力名とランク）
+function radarSVG(vals) {
+  const C = 180, CY = 150, Rr = 90, pt = (i, r) => { const a = -Math.PI / 2 + i * Math.PI / 3; return [C + Math.cos(a) * r, CY + Math.sin(a) * r]; };
+  const poly = r => [0, 1, 2, 3, 4, 5].map(i => pt(i, r).map(x => x.toFixed(1)).join(",")).join(" ");
+  const shape = vals.map((v, i) => pt(i, Rr * clamp(v / 99, .04, 1)).map(x => x.toFixed(1)).join(",")).join(" ");
+  const grid = [20, 40, 60, 80, 99].map(v => `<polygon points="${poly(Rr * v / 99)}" fill="none" stroke="#ffffff${v === 99 ? "40" : "18"}" stroke-width="1"/>`).join("");
+  const axes = [0, 1, 2, 3, 4, 5].map(i => { const [x, y] = pt(i, Rr); return `<line x1="${C}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ffffff18"/>`; }).join("");
+  const dots = vals.map((v, i) => { const [x, y] = pt(i, Rr * clamp(v / 99, .04, 1)); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${gradeOf(v)[2]}" stroke="#000" stroke-width="1"/>`; }).join("");
+  const labels = vals.map((v, i) => {
+    const [x, y] = pt(i, Rr + 16), g = gradeOf(v), anc = Math.abs(x - C) < 5 ? "middle" : x > C ? "start" : "end";
+    return `<text x="${x.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="${anc}" fill="#c9cfdb" font-size="12" font-weight="700">${ABIL[i]}</text>
+      <text x="${x.toFixed(1)}" y="${(y + 13).toFixed(1)}" text-anchor="${anc}" font-size="14" font-weight="900" fill="${g[2]}">${g[1]} <tspan fill="#fff" font-size="12">${v}</tspan></text>`;
+  }).join("");
+  return `<svg class="radar" viewBox="0 0 360 300" role="img" aria-label="能力の六角形グラフ">
+    <defs><linearGradient id="rdr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".5" stop-color="#ffd35a"/><stop offset="1" stop-color="#3da5ff"/></linearGradient></defs>
+    ${grid}${axes}<polygon points="${shape}" fill="url(#rdr)" fill-opacity=".35" stroke="url(#rdr)" stroke-width="2.5" stroke-linejoin="round"/>${dots}${labels}</svg>`;
+}
+function finish() {
+  const [reach, label] = reachOf(), sc = total(L);
+  const lives = store.get("lives", 0) + 1; store.set("lives", lives);
+  const bestR = store.get("bestReach", -1);
+  if (reach > bestR) { store.set("bestReach", reach); store.set("best", label); }
+  const g = gradeOf(Math.round(meanV(L))), p = L.pro;
+  const [jc0, jt0] = jersey(L), cardTc = lum(jc0) < .22 ? jt0 : jc0, cardTj = cardTc === jt0 ? "#e8e8e8" : jt0;
+  // 選手画像をランダムに1枚。NBA入りした人は専用の画像
+  const ph = p && NBA_PHOTO ? NBA_PHOTO : PHOTOS.length ? PHOTOS[Math.floor(rng() * PHOTOS.length)] : null;
+  const teamOf = () => p ? p.seasons[p.seasons.length - 1].team : L.abroad ? L.abroad.where : L.level ? LV[L.level].name : L.team;
+  const proLine = p ? `<div class="muted">ドラフト全体${p.pickNo}位 ／ ${p.seasons.length}シーズン ／ 平均${p.ppgAvg.toFixed(1)}得点${p.allstar ? ` ／ オールスター${p.allstar}回` : ""}${p.mvp ? ` ／ MVP${p.mvp}回` : ""}${p.rings ? ` ／ 優勝${p.rings}回` : ""}${p.roy ? " ／ 新人王" : ""}</div>`
+    : L.abroad ? `<div class="muted">${L.abroad.where}で${L.abroad.years}年プレー</div>` : "";
+  $("card").innerHTML = `
+    <div class="muted">${lives}回目の人生</div>
+    <div class="photo" style="--tc:${cardTc};--tj:${cardTj}"><div class="in">${portraitSVG(L)}
+      ${ph ? `<img class="pimg" src="${ph.src}" alt="" style="object-position:${ph.pos}" onerror="this.remove()">` : ""}
+      <div class="photo-rk">${p ? `DRAFT #${p.pickNo}` : `${fmt(L.hsRank)}位`}</div><div class="photo-num">${POS[L.pos][0]}</div>
+      <div class="photo-cap"><div class="title">${titleOf(reach)}</div><div class="nm">${L.name}</div><div class="tm">${teamOf()} ／ ${L.country}</div></div></div></div>
+    <div class="muted">${L.country}出身 ／ ${POS[L.pos][1]} ／ 身長 ${ftIn(L.H)}</div>
+    <div class="reach">${label}</div>
+    ${proLine}
+    ${p ? careerHTML(p) : ""}
+    <div class="ladder">${Array.from({ length: 8 }, (_, i) => `<i class="${i < reach ? "on" : ""}"></i>`).join("")}</div>
+    <div class="score">
+      <div><div class="muted">総合</div><b style="color:${g[2]}">${sc}</b> <span class="gr" style="color:${g[2]}">${g[1]}</span></div>
+      <div style="text-align:right"><div class="muted">ハイスクール卒業時 同学年 140,000人中</div><b>${fmt(L.hsRank)}</b> 位</div>
+    </div>
+    <div class="cups"><div class="muted">大会の記録（いちばん良かった結果）</div>
+      ${bestCups(L).map(([st, t, r, role]) => `<div class="cup${r >= 1 ? " win" : r > .5 ? " good" : ""}"><span>${st}</span><b>${t}</b>${role ? `<em class="rl r-${role}">${ROLE_N[role]}</em>` : ""}</div>`).join("")}
+      ${L.honor ? `<div class="cup win"><span>12年生</span><b>${L.honor}</b></div>` : ""}</div>
+    ${radarSVG(L.vals)}
+    <table class="s" style="margin-top:12px">${ABIL.map((a, j) => `<tr><td>${a}</td><td class="r">${L.vals[j]}</td><td class="r" style="color:${gradeOf(L.vals[j])[2]}">${gradeOf(L.vals[j])[1]}</td></tr>`).join("")}</table>
+    <div class="foot muted">
+      <span>素質 設定${L.talent + 1} ／ 成長の型 ${TYPES[L.gtype]}</span>
+      <span>金${L.gold} 虹${L.rainbow} RUSH${L.rushYears.length}</span>
+    </div>`;
+  $("play").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 操作 ---------- */
+function begin() {
+  if (!CAL.ready) return;
+  L = newLife($("nm").value.trim(), posSel);
+  auto = false; fast = false; $("autoBtn").textContent = "オート：OFF";
+  $("log").innerHTML = ""; $("proPanel").style.display = "none";
+  [...document.querySelectorAll("#grid .box")].forEach(b => { b.className = "box"; b.firstChild.textContent = "?"; });
+  $("gtitle").textContent = "タップして1年を回す";
+  L.hist = []; L.histC = [];
+  showChoice(false);
+  addLog([["", `${L.country}出身の${L.name}、地元のYMCAリーグでバスケを始める`]]);
+  if (L.genius) addLog([["ace", "生まれつきの天才！ はじめから能力が高い"]]);
+  $("start").classList.add("hidden"); $("result").classList.add("hidden"); $("play").classList.remove("hidden");
+  render();
+  if (L.genius) geniusCutIn();
+}
+// 天才が生まれたときのカットイン（コーチの顔・虹のふち）
+async function geniusCutIn() {
+  const el = $("cut");
+  el.dataset.t = 6; $("cutText").textContent = "天才が\n現れた…";
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  await sleep(1250);
+  el.classList.remove("go");
+}
+$("go").onclick = begin;
+$("spin").onclick = step;
+$("autoBtn").onclick = () => { auto = !auto; $("autoBtn").textContent = `オート：${auto ? "ON" : "OFF"}`; if (auto) step(); };
+$("skipBtn").onclick = () => { fast = true; auto = true; $("autoBtn").textContent = "オート：ON"; step(); };
+$("choice").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  answerOffer(L, b.dataset.hs === "1");
+  addLog([["", `${L.team}に進学`]]);
+  showChoice(false); render();
+};
+$("again").onclick = () => { $("result").classList.add("hidden"); $("start").classList.remove("hidden"); showCounts(); };
+
+buildStatic();
+calibrate().then(() => { $("go").disabled = false; $("go").textContent = "はじめる"; });
+</script>
+</body>
+</html>
