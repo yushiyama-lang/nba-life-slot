@@ -300,6 +300,26 @@ table.s td.r,table.s th.r{text-align:right}
 /* 結果 */
 .card{background:linear-gradient(160deg,#1a1d24,#101216);border:1px solid #3a3f4a;border-radius:14px;padding:18px}
 .card .title{color:var(--accent);font-weight:900;font-size:14px}
+/* カードの枠の色（野球版と同じ5段階）。外側の枠と写真の枠の両方を変える */
+.card{position:relative}
+.card[data-tier="n"]{--c1:#d5dcec;--c2:#74809c;--glow:#8296c838}
+.card[data-tier="r"]{--c1:#bfe4ff;--c2:#2f8fe0;--glow:#39aaff66}
+.card[data-tier="sr"]{--c1:#ffedb8;--c2:#b18a45;--glow:#e1bf798c}
+.card[data-tier]{border:2px solid var(--c2);box-shadow:0 0 24px var(--glow),inset 0 0 0 1px #ffffff10}
+.card[data-tier] .photo{background:linear-gradient(135deg,var(--c1),var(--c2) 45%,var(--c1) 100%)}
+.card[data-tier="ssr"],.card[data-tier="ur"]{border:3px solid transparent;
+  background:linear-gradient(160deg,#1a1d24,#101216) padding-box,linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100% border-box;
+  animation:rushText 2.4s linear infinite;box-shadow:0 0 30px #ffffff40}
+.card[data-tier="ssr"] .photo,.card[data-tier="ur"] .photo{background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100%;animation:rushText 1.6s linear infinite}
+/* URは黒地に、黒と虹が交互に並ぶ枠がぐるぐる回る（角度だけを動かすので写真や文字の色は変わらない） */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes urSpin{to{--ang:360deg}}
+.card[data-tier="ur"]{background:#000 padding-box,conic-gradient(from var(--ang),#111,#ff3d6e,#111,#ffe14a,#111,#3dff9a,#111,#3dc8ff,#111,#9a6bff,#111) border-box;
+  animation:urSpin 3s linear infinite;box-shadow:0 0 36px #ff6ad566,0 0 60px #3dc8ff33}
+.card[data-tier="ur"] .photo{background:conic-gradient(from var(--ang),#111,#ff3d6e,#111,#ffe14a,#111,#3dff9a,#111,#3dc8ff,#111,#9a6bff,#111);animation:urSpin 3s linear infinite}
+.tierTag{position:absolute;top:10px;right:12px;font:900 13px/1 "Arial Black",sans-serif;letter-spacing:.08em;padding:4px 8px;border-radius:6px;color:#111;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.card[data-tier="ssr"] .tierTag,.card[data-tier="ur"] .tierTag{color:#fff;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100%;animation:rushText 1.6s linear infinite}
+.card[data-tier="ur"] .tierTag{background:#000;border:1px solid #fff8}
 .card .nm{font-size:24px;font-weight:900;margin:2px 0}
 /* 結果のカード（トレーディングカード風） */
 .photo{position:relative;margin:8px auto 10px;border-radius:12px;overflow:hidden;width:100%;max-width:340px;aspect-ratio:5/7;
@@ -1622,6 +1642,21 @@ function reachOf() {
   if (L.level) return [{ D1: 4, D2: 3, D3: 2, JUCO: 1 }[L.level], LV[L.level].name];
   return [0, "ハイスクールでバスケを終えた"];
 }
+// 結果のカードの枠の色（野球版と同じ5段階：N 灰 → R 青 → SR 金 → SSR 虹 → UR 黒地に虹）
+// 実績で決めた段階と、能力値で決めた段階の高いほう（能力値だけで上がれるのはSRまで）
+const TIER_LV = ["n", "r", "sr", "ssr", "ur"];
+// 能力値の平均がD（50）以上なら少なくともR、C（60）以上なら少なくともSR
+// 試算（1.2万人）：N 53% ／ R 36% ／ SR 11%（このうち約4%は能力値で1段上がった人）／ SSR・URはNBA入りした人だけ
+const CARD_ABIL = [50, 60];
+function cardTier() {
+  const p = L.pro, hsWin = L.cups.some(c => c.y >= 8 && c.lv === c.max);
+  let a = 0;
+  if (p) a = p.hof || p.mvp || Object.keys(p.titles || {}).length ? 4 : 3;                 // NBA：個人タイトル・MVP・殿堂入りはUR、それ以外はSSR
+  else if (L.abroad || L.level === "D1" || L.honor || hsWin) a = 2;                           // 海外プロ・D1・州選抜以上・ハイスクールで優勝はSR
+  else if (L.level || L.role === "ace" || L.role === "star") a = 1;                          // 大学（D2〜短大）・12年生でエースかスタメンはR
+  const m = meanV(L), b = m >= CARD_ABIL[1] ? 2 : m >= CARD_ABIL[0] ? 1 : 0;                  // 能力値の平均：高いとR・SR
+  return TIER_LV[Math.max(a, b)];
+}
 function titleOf(reach) {
   if (L.rainbow >= 2) return "虹を呼ぶ男";
   if (reach >= 8) return "伝説";
@@ -1664,7 +1699,9 @@ function finish() {
   const teamOf = () => p ? p.seasons[p.seasons.length - 1].team : L.abroad ? L.abroad.where : L.level ? LV[L.level].name : L.team;
   const proLine = p ? `<div class="muted">ドラフト全体${p.pickNo}位 ／ ${p.seasons.length}シーズン ／ 平均${p.ppgAvg.toFixed(1)}得点${p.rings ? ` ／ 優勝${p.rings}回` : ""}${titleList(p).length ? ` ／ ${titleList(p).join("・")}` : ""}</div>`
     : L.abroad ? `<div class="muted">${L.abroad.where}で${L.abroad.years}年プレー</div>` : "";
+  const tier = cardTier(); $("card").dataset.tier = tier;
   $("card").innerHTML = `
+    <div class="tierTag">${tier.toUpperCase()}</div>
     <div class="muted">${lives}回目の人生</div>
     <div class="photo" style="--tc:${cardTc};--tj:${cardTj}"><div class="in">${portraitSVG(L)}
       ${ph ? `<img class="pimg" src="${ph.src}" alt="" style="object-position:${ph.pos}" onerror="this.remove()">` : ""}
