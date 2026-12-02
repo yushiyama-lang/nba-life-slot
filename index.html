@@ -372,6 +372,19 @@ table.s td.r,table.s th.r{text-align:right}
 .modal .gd{color:#ffd35a;font-weight:900}
 .chip{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:6px}
 </style>
+<script>
+// 公開ページ（GitHub Pages）で古いキャッシュが表示されたら、最新版に切り替える
+(async () => {
+  try {
+    if (!/github\.io$/.test(location.hostname)) return;
+    const r = await fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" });
+    const lm = Date.parse(r.headers.get("last-modified") || "");
+    const mine = Date.parse(document.lastModified);
+    const v = new URLSearchParams(location.search).get("v");
+    if (lm && mine && lm > mine + 1000 && v !== String(lm)) location.replace(location.pathname + "?v=" + lm);
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
