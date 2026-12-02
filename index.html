@@ -27,6 +27,8 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(
 .big:disabled{opacity:.5;cursor:default}
 .sub-btn{padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px}
 .row{display:flex;gap:8px;align-items:center}
+#play .row .sub-btn{white-space:nowrap}
+@media (max-width:420px){#play .row .sub-btn{padding:9px 9px;font-size:13px}}
 .muted{color:var(--sub);font-size:13px}
 .hidden{display:none!important}
 /* プレイ画面 */
@@ -163,6 +165,9 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(
 .rings figcaption{font-size:10px;color:var(--sub);margin-top:2px}
 .awards{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .awards span{padding:3px 10px;border-radius:99px;background:#c9a227;color:#1a1300;font-size:12px;font-weight:800}
+.awards-h{margin-top:12px;font-size:12px;color:var(--sub);font-weight:700}
+.awards-h + .awards{margin-top:6px}
+.awards span.top{color:#fff;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,#ff4d4d,#ffb02e,#ffe14d,#3ddc84,#3da5ff,#a86bff,#ff4d4d) 0 0/200% 100%;animation:rushText 1.6s linear infinite}
 .teams{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:10px;font-size:12px;color:var(--sub)}
 .teams b{color:var(--text);margin-right:4px}
 .teams i{font-style:normal;color:var(--sub)}
@@ -399,6 +404,7 @@ table.s td.r,table.s th.r{text-align:right}
       </div>
       <div class="row" style="margin-top:14px;justify-content:space-between">
         <button class="sub-btn" id="autoBtn">オート：OFF</button>
+        <button class="sub-btn" id="soundBtn">音：ON</button>
         <button class="sub-btn" id="skipBtn">最後までとばす</button>
       </div>
     </div>
@@ -570,6 +576,88 @@ const fmt = n => Math.round(n).toLocaleString("ja-JP");
 // 身長 cm → フィート・インチ（例：196 → 6'5"）
 const ftIn = cm => { const t = Math.round(cm / 2.54); return `${Math.floor(t / 12)}'${t % 12}"`; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* ---------- 音（野球版と同じ場面で鳴らす。素材ファイルは使わず、その場で作る音） ----------
+   レバー → 回っている間のカチカチ → 枠ごとの停止音（色で変わる）→ 金・虹はゆっくり止まる間の上がっていく音と当たりのファンファーレ
+   カットイン・復活（プツン → 大爆発）にも音。スマホは画面に触れてから鳴る（ブラウザの決まり） */
+const Sound = (() => {
+  let ctx = null, out = null, spinT = null, muted = (() => { try { return localStorage.getItem("nba_muted") === "1"; } catch { return false; } })();
+  const init = () => {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = muted ? 0 : .8;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+      out.connect(comp); comp.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  };
+  const ok = () => ctx && !muted && ctx.state !== "closed";
+  // 1つの音：type 波形、f 高さ（Hz）、d 長さ（秒）、v 大きさ、t 何秒後、f2 終わりの高さ
+  const tone = (f, d, v = .2, { type = "square", t = 0, f2 = null, att = .004 } = {}) => {
+    if (!ok()) return;
+    const s = ctx.currentTime + t, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d);
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + att); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+    o.connect(g); g.connect(out); o.start(s); o.stop(s + d + .02);
+  };
+  // ザッという音（爆発・風を切る音）
+  const noise = (d, v = .3, { t = 0, from = 4000, to = 300, q = .8 } = {}) => {
+    if (!ok()) return;
+    const s = ctx.currentTime + t, n = Math.floor(ctx.sampleRate * d), b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0);
+    for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = b; fl.type = "bandpass"; fl.Q.value = q; fl.frequency.setValueAtTime(from, s); fl.frequency.exponentialRampToValueAtTime(to, s + d);
+    g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+    src.connect(fl); fl.connect(g); g.connect(out); src.start(s);
+  };
+  const arp = (notes, step, v, t0 = 0, type = "triangle") => notes.forEach((f, i) => tone(f, .35, v, { type, t: t0 + i * step }));
+  const sparkle = (n, span, t0 = 0) => { for (let i = 0; i < n; i++) tone(2000 + Math.random() * 2600, .09, .05, { type: "sine", t: t0 + Math.random() * span }); };
+  const S = {
+    init,
+    get muted() { return muted; },
+    toggle() {
+      muted = !muted; try { localStorage.setItem("nba_muted", muted ? "1" : "0"); } catch { /* 保存できなくても動く */ }
+      init(); if (out) out.gain.setTargetAtTime(muted ? 0 : .8, ctx.currentTime, .02);
+      if (muted) S.spinStop(); return muted;
+    },
+    // レバーを引く音
+    press() { tone(180, .12, .3, { type: "triangle", f2: 70 }); noise(.06, .25, { from: 2500, to: 900 }); tone(1400, .03, .08, { t: .02 }); },
+    // 回っている間のカチカチ（野球版と同じく約0.06秒ごと）
+    spinStart() { S.spinStop(); spinT = setInterval(() => tone(1500 + Math.random() * 300, .025, .045), 60); },
+    spinStop() { if (spinT) { clearInterval(spinT); spinT = null; } },
+    // 金・虹がゆっくり止まる間、数字が変わるたびに少しずつ高くなる音（p：0→1）
+    reach(p) { tone(500 + 900 * p, .07, .09, { type: "square" }); },
+    // 枠が止まる音。灰・白・青・緑はカチッ（色が上ほど高く）、赤以上は当たりの音を重ねる
+    stop(t, j = 0) {
+      const base = [330, 392, 494, 587][Math.min(t, 3)] * (1 + j * .012);
+      tone(base, .09, [.12, .14, .17, .2][Math.min(t, 3)], { type: "square" }); noise(.04, .12, { from: 3000, to: 1500 });
+      if (t === 3) tone(base * 1.5, .12, .08, { type: "triangle", t: .05 });
+      if (t === 4) { arp([659, 880, 1319], .06, .16); sparkle(4, .3, .1); }
+      if (t === 5) S.gold();
+      if (t === 6) S.rainbow();
+    },
+    gold() {
+      tone(110, .4, .35, { type: "sine", f2: 55 });
+      arp([523, 659, 784, 1047, 1319], .07, .17); arp([1047, 1319, 1568], .07, .1, .4, "square"); sparkle(12, .9, .1);
+    },
+    rainbow() {
+      tone(90, .6, .4, { type: "sine", f2: 40 }); noise(.5, .25, { from: 6000, to: 400 });
+      arp([523, 659, 784, 1047, 1319, 1568, 2093], .06, .17); arp([784, 1047, 1319, 1568, 2093], .06, .12, .5, "square");
+      tone(2093, 1.2, .08, { type: "sine", t: .9 }); sparkle(24, 1.6, .1);
+    },
+    // コーチのカットイン（ヒュッと入ってドン）。色が上ほど派手に
+    cutIn(t = 4) {
+      noise(.35, .3, { from: 600, to: 5000 }); tone(150, .3, .35, { type: "sine", f2: 60, t: .12 });
+      if (t >= 5) tone(t === 6 ? 1568 : 1175, .5, .09, { type: "triangle", t: .14 });
+      if (t === 6) arp([784, 988, 1175, 1568], .05, .1, .2, "square");
+    },
+    // 復活：プツンと切れる音 → 無音 → 大爆発
+    cut() { S.spinStop(); tone(440, .5, .25, { type: "sawtooth", f2: 40 }); noise(.15, .2, { from: 1200, to: 200 }); },
+    boom() { noise(1.2, .6, { from: 1800, to: 60, q: .5 }); tone(70, .9, .5, { type: "sine", f2: 30 }); setTimeout(() => S.rainbow(), 220); },
+  };
+  // スマホは触れた瞬間に音の装置を起こす（最初の「回す」の音が欠けないように）
+  ["pointerdown", "touchend", "keydown"].forEach(e => document.addEventListener(e, init, { capture: true, passive: true }));
+  return S;
+})();
 const store = {
   get(k, d) { try { const v = localStorage.getItem("nba_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("nba_" + k, JSON.stringify(v)); } catch { /* 保存できなくても遊べる */ } },
@@ -1097,7 +1185,7 @@ function nbaCareer(L) {
   const pickNo = clamp(1 + Math.floor(u * 60 + gauss() * 3), 1, 60);
   // 指名順位が高いほど強い（能力は99で頭打ちになるので、指名された人の中での位置で決める）
   let s = 15 * (1 - u) ** 3 - 2 + gauss() * 2, age = L.early ? 18 + L.cy : 22, team = pick(TEAMS);
-  const seasons = []; let allstar = 0, mvp = 0, rings = 0, roy = false;
+  const seasons = [], titles = {}; let allstar = 0, mvp = 0, rings = 0, roy = false;
   while (true) {
     s += (age < 24 ? 1.0 : age < 28 ? .4 : age < 31 ? 0 : age < 34 ? -.9 : -1.6) + gauss() * .7;
     const ppg = Math.max(.8, 2 + s * 1.6 + gauss() * 1.5), notes = [];
@@ -1114,6 +1202,17 @@ function nbaCareer(L) {
     const k = (ppg / 15) ** .55;
     const rpg = clamp(.5 + k * [4.0, 4.3, 5.6, 7.6, 9.5][L.pos] * (.85 + rng() * .3), .3, 18);
     const apg = clamp(.3 + k * [6.5, 3.6, 3.0, 2.2, 1.8][L.pos] * (.85 + rng() * .3), .1, 13);
+    // 個人タイトル（野球版の首位打者・本塁打王などと同じく、その年の成績で決める）
+    // 部門のトップはその年のリーグで1人だけなので、成績が飛び抜けたときだけ取れる
+    const def = L.vals[3], tl = [];
+    if (gp >= 58) {
+      if (rng() < sigm((ppg - TITLE_LINE.pts) * 1.6)) tl.push("得点王");
+      if (rng() < sigm((rpg - TITLE_LINE.reb) * 2.2)) tl.push("リバウンド王");
+      if (rng() < sigm((apg - TITLE_LINE.ast) * 2.2)) tl.push("アシスト王");
+      if (s > 6 && rng() < sigm((s - TITLE_LINE.dpoyS) * .8) * sigm((def - TITLE_LINE.dpoyDef) * .35) * TITLE_LINE.dpoyK) tl.push("最優秀守備選手");
+    }
+    if (notes.includes("優勝") && rng() < sigm((s - TITLE_LINE.fmvp) * .8) * TITLE_LINE.fmvpK) tl.push("ファイナルMVP");
+    for (const t of tl) { titles[t] = (titles[t] || 0) + 1; notes.push(t); }
     seasons.push({ age, team, ppg, rpg, apg, gp, notes });
     age++;
     let pc = clamp(.5 + s * .05, .2, .95);
@@ -1129,7 +1228,16 @@ function nbaCareer(L) {
     bestPpg: Math.max(...seasons.map(x => x.ppg)) };
   // 所属チームの流れ（同じチームが続いた年はまとめる）
   career.teams = seasons.reduce((a, x, i) => { const last = a[a.length - 1]; if (last && last.team === x.team) last.n++; else a.push({ team: x.team, from: i + 1, n: 1 }); return a; }, []);
-  L.pro = { pickNo, team: seasons[0].team, seasons, allstar, mvp, rings, roy, hof, ppgAvg, career };
+  L.pro = { pickNo, team: seasons[0].team, seasons, allstar, mvp, rings, roy, hof, ppgAvg, career, titles };
+}
+// 個人タイトルの境目（試算で、ドラフトされた選手のうち一度でも取るのが現実に近い割合になるよう合わせた値）
+// 1シーズンあたりの受賞者がリーグ全体で1〜3人、ドラフトされた選手のうち一度でも取るのは0.5〜1.5%（MVPと同じくらい）
+const TITLE_LINE = { pts: 33.8, reb: 15.5, ast: 10.9, dpoyS: 15, dpoyDef: 93, dpoyK: .12, fmvp: 12, fmvpK: .3 };
+// 結果に並べる個人タイトル（野球版と同じく、2回以上は「×回数」）
+const TITLE_ORDER = ["MVP", "ファイナルMVP", "得点王", "リバウンド王", "アシスト王", "最優秀守備選手", "オールスター", "新人王"];
+function titleList(p) {
+  const n = { ...p.titles, MVP: p.mvp, "オールスター": p.allstar, "新人王": p.roy ? 1 : 0 };
+  return TITLE_ORDER.filter(k => n[k] > 0).map(k => n[k] > 1 ? `${k} ×${n[k]}` : k);
 }
 
 /* ---------- 画面 ---------- */
@@ -1207,6 +1315,7 @@ async function animate(res) {
   const boxes = [...document.querySelectorAll("#grid .box")];
   const show = (j, t, g) => { boxes[j].className = "box b" + t; boxes[j].firstChild.textContent = "+" + g; };
   if (fast) { res.forEach((r, j) => show(j, r.t, r.g)); return; }
+  Sound.press(); Sound.spinStart();
   // +0からの復活（野球版と同じ）：結果は変えず、虹が出た年の3回に1回、虹の枠をいったん「+0」で止めて、最後に爆発して虹に変える
   const rv = res.findIndex(r => r.t === 6) >= 0 && rng() < .33 ? res.findIndex(r => r.t === 6) : -1;
   const shown = res.map((r, j) => j === rv ? { t: 0, g: 0 } : r);   // 止まるときに見せる色（復活の枠は+0）
@@ -1236,13 +1345,14 @@ async function animate(res) {
           if (t >= nextChange[j]) {
             const p = (t - slowFrom[j]) / (stopAt[j] - slowFrom[j]), k = R(1, 5);
             show(j, k, R(TIERS[k].lo, TIERS[k].hi)); boxes[j].classList.add("reach");
-            nextChange[j] = t + 90 + 390 * p * p;
+            nextChange[j] = t + 90 + 390 * p * p; Sound.reach(p);
           }
         } else if (!landed[j]) {
-          landed[j] = true; show(j, shown[j].t, shown[j].g);
+          landed[j] = true; show(j, shown[j].t, shown[j].g); Sound.stop(shown[j].t, j);
           if (shown[j].t >= 5) { void boxes[j].offsetWidth; boxes[j].classList.add("land"); }
         }
       });
+      if (!boxes.some((_, j) => t < Math.min(stopAt[j], slowFrom[j]))) Sound.spinStop();   // 速く回る枠がなくなったらカチカチを止める
       if (all) done(); else setTimeout(tick, 30);
     };
     tick();
@@ -1251,14 +1361,14 @@ async function animate(res) {
   if (rv >= 0) { await reviveSeq(boxes[rv], rv, res[rv].g); return rv; }
   await sleep(top >= 6 ? 900 : top >= 5 ? 550 : 250);
   return -1;
-  } finally { delete $("gbox").dataset.cut; }
+  } finally { delete $("gbox").dataset.cut; Sound.spinStop(); }
 }
 // 復活：+0の枠が消えかける → 画面がプツンと切れて真っ暗・無音 → 虹の大爆発で+の数値が出て「復活」
 async function reviveSeq(box, j, g) {
   const ov = $("rv");
   await sleep(520);
   box.classList.add("dying"); await sleep(560);
-  ov.className = "rv crt"; await sleep(1350);                       // 画面が切れて真っ暗
+  ov.className = "rv crt"; Sound.cut(); await sleep(1350);          // 画面が切れて真っ暗
   box.classList.remove("dying");
   box.className = "box b6 land"; box.firstChild.textContent = "+" + g;
   const r = box.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -1268,7 +1378,7 @@ async function reviveSeq(box, j, g) {
     return `<i style="left:${cx}px;top:${cy}px;background:${pick(cols)};--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d + 120).toFixed(0)}px;animation-delay:${(rng() * .12).toFixed(2)}s"></i>`;
   }).join("");
   $("rvSub").textContent = `${ABIL[j]} +${g}`;
-  ov.className = "rv boom";
+  ov.className = "rv boom"; Sound.boom();
   document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
   await sleep(2300);
   ov.className = "rv"; $("rvParts").innerHTML = ""; box.classList.remove("land"); document.body.classList.remove("shake");
@@ -1277,7 +1387,7 @@ const CUT_WORD = { 4: "化けたな", 5: "こいつは本物だ", 6: "とんで�
 async function cutIn(t) {
   const el = $("cut");
   el.dataset.t = t; $("cutText").textContent = CUT_WORD[t];
-  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); Sound.cutIn(t);
   await sleep(1250);
   el.classList.remove("go");
 }
@@ -1483,7 +1593,7 @@ async function showPro() {
 function careerHTML(p) {
   const c = p.career, f1 = v => v.toFixed(1);
   // 優勝はトロフィーの絵を1回につき1つ並べる（images/trophy.png。白い背景は透明にしてある）
-  const awards = [p.hof && "殿堂入り", p.mvp && `MVP ×${p.mvp}`, p.allstar && `オールスター ×${p.allstar}`, p.roy && "新人王"].filter(Boolean);
+  const awards = [p.hof && "殿堂入り", ...titleList(p)].filter(Boolean);
   const years = p.seasons.map((s, i) => s.notes.includes("優勝") ? i + 1 : 0).filter(Boolean);
   const rings = p.rings ? `<div class="rings"><div class="rings-h">NBAチャンピオン ×${p.rings}</div><div class="rings-row">${years.map(y => `<figure><img src="images/trophy.png" alt="優勝トロフィー"><figcaption>${y}年目</figcaption></figure>`).join("")}</div></div>` : "";
   return `<div class="career">
@@ -1497,7 +1607,8 @@ function careerHTML(p) {
       <div><b>${f1(c.apg)}</b><span>平均アシスト</span></div>
     </div>
     ${rings}
-    ${awards.length ? `<div class="awards">${awards.map(a => `<span>${a}</span>`).join("")}</div>` : p.rings ? "" : `<div class="muted" style="font-size:12px">主な受賞なし（シーズン最高 ${f1(c.bestPpg)}得点）</div>`}
+    <div class="awards-h">個人タイトル</div>
+    ${awards.length ? `<div class="awards">${awards.map(a => `<span${a === "殿堂入り" || a.startsWith("MVP") || a.startsWith("ファイナルMVP") ? ' class="top"' : ""}>${a}</span>`).join("")}</div>` : `<div class="muted" style="font-size:12px">なし（シーズン最高 ${f1(c.bestPpg)}得点）</div>`}
     <div class="teams">${c.teams.map(t => `<span><b>${t.team}</b>${t.n}年</span>`).join("<i>→</i>")}</div>
     <details class="seasons"><summary>シーズンごとの成績</summary>
       <div class="stbl"><table class="s"><tr><th>年</th><th>年齢</th><th>チーム</th><th class="r">試合</th><th class="r">得点</th><th class="r">リバ</th><th class="r">アシ</th><th>できごと</th></tr>
@@ -1551,7 +1662,7 @@ function finish() {
   // 選手画像をランダムに1枚。NBA入りした人は専用の画像
   const ph = p && NBA_PHOTO ? NBA_PHOTO : PHOTOS.length ? PHOTOS[Math.floor(rng() * PHOTOS.length)] : null;
   const teamOf = () => p ? p.seasons[p.seasons.length - 1].team : L.abroad ? L.abroad.where : L.level ? LV[L.level].name : L.team;
-  const proLine = p ? `<div class="muted">ドラフト全体${p.pickNo}位 ／ ${p.seasons.length}シーズン ／ 平均${p.ppgAvg.toFixed(1)}得点${p.allstar ? ` ／ オールスター${p.allstar}回` : ""}${p.mvp ? ` ／ MVP${p.mvp}回` : ""}${p.rings ? ` ／ 優勝${p.rings}回` : ""}${p.roy ? " ／ 新人王" : ""}</div>`
+  const proLine = p ? `<div class="muted">ドラフト全体${p.pickNo}位 ／ ${p.seasons.length}シーズン ／ 平均${p.ppgAvg.toFixed(1)}得点${p.rings ? ` ／ 優勝${p.rings}回` : ""}${titleList(p).length ? ` ／ ${titleList(p).join("・")}` : ""}</div>`
     : L.abroad ? `<div class="muted">${L.abroad.where}で${L.abroad.years}年プレー</div>` : "";
   $("card").innerHTML = `
     <div class="muted">${lives}回目の人生</div>
@@ -1602,13 +1713,16 @@ function begin() {
 async function geniusCutIn() {
   const el = $("cut");
   el.dataset.t = 6; $("cutText").textContent = "天才が\n現れた…";
-  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); Sound.cutIn(6);
   await sleep(1250);
   el.classList.remove("go");
 }
 $("go").onclick = begin;
 $("spin").onclick = step;
 $("autoBtn").onclick = () => { auto = !auto; $("autoBtn").textContent = `オート：${auto ? "ON" : "OFF"}`; if (auto) step(); };
+const soundLbl = () => { $("soundBtn").textContent = `音：${Sound.muted ? "OFF" : "ON"}`; };
+$("soundBtn").onclick = () => { Sound.toggle(); soundLbl(); };
+soundLbl();
 $("skipBtn").onclick = () => { fast = true; auto = true; $("autoBtn").textContent = "オート：ON"; step(); };
 $("choice").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
