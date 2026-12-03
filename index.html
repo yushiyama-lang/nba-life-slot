@@ -143,6 +143,7 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(
 .log .good{color:#ffb37a}.log .bad{color:#8b93a1}.log .rush{display:block;color:var(--accent);font-size:13px;letter-spacing:0;font-weight:700;margin:0;animation:none;text-align:left}
 .choice{margin:10px 0 14px;scroll-margin-top:12px}
 .cbtns{display:flex;gap:8px}
+.cbtns.os{display:grid;grid-template-columns:1fr 1fr}   /* 海外リーグ3つ＋D1 の4択は2列 */
 /* スカウトの人物と誘いのことば */
 .scout{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),var(--panel) 60%)}
 .scout-img{flex:none;width:min(34%,140px);aspect-ratio:1;border-radius:10px;background:#111 url(images/scout.webp) 52% 18%/cover no-repeat;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,transparent)}
@@ -587,7 +588,7 @@ table.s td.r,table.s th.r{text-align:right}
         <tr><td>NBAドラフト指名</td><td class="r">約0.036%<br>（約2,800人に1人）</td></tr>
       </table></div>
       <p>この割合になるように、ページを開いたときに約15万人分の人生を計算して境目を合わせています。NBAで優勝を経験するのは、NBAに入った選手の約12%です。</p>
-      <p>D1の誘いが来た人は、大学に行かずに<b>海外リーグ（2年）</b>を選ぶこともできます（オーストラリアのNBLやヨーロッパのクラブなど）。2年間はD1より伸びやすく、20歳でNBAドラフトを受けます。指名されなくても、そのまま海外でプロを続けます。試算では、D1の誘いが来た人のドラフト指名はD1で約3.5%、海外リーグで約3.0%（そのかわりNBAデビューが早い）です。</p>
+      <p>D1の誘いが来た人は、大学に行かずに<b>海外リーグ（2年）</b>を選ぶこともできます。選べるのはユーロリーグ（いちばん伸びる）・Bリーグ（試合に出やすく伸びる）・オーストラリアのNBL（NBAのスカウトがよく見に来る）の3つです。2年間プレーして20歳でNBAドラフトを受け、指名されなくてもそのまま海外でプロを続けます。試算では、D1の誘いが来た人のドラフト指名はD1で約3.3%、海外リーグはどれも約3%（そのかわりNBAデビューが早い）です。</p>
     </div>
 
     <div class="sec">
@@ -850,8 +851,14 @@ const LV = {
   OS: { env: 1.25, b: 0, n: 2, name: "海外リーグ" },
 };
 // 海外リーグの行き先（ハイスクール卒業後に直接プロ契約する現実の例：オーストラリアのNBL「ネクストスター」、ヨーロッパのクラブなど）
-const OS_CLUB = ["オーストラリアのNBL", "スペインのクラブ", "フランスのクラブ", "トルコのクラブ", "ドイツのクラブ", "日本のBリーグ"];
-const LVof = L => L.os ? LV.OS : LV[L.level];                                  // いま所属しているところ（大学か海外リーグ）
+// 選べる海外リーグ（env：伸びやすさ、b：NBAスカウトの目に留まりやすさ）
+// 試算（D1の誘いが来た800人×25回）：ドラフト指名 ユーロ 2.9%・Bリーグ 2.9%・NBL 3.0%（D1は3.3%）。伸び方と目に留まりやすさで個性を出し、指名の確率はそろえた
+const OS_LG = {
+  "ユーロリーグ": { env: 1.45, b: .1, note: "ヨーロッパ最高峰・いちばん伸びる" },
+  "Bリーグ": { env: 1.3, b: .1, note: "日本・試合に出やすく伸びる" },
+  "オーストラリアのNBL": { env: 1.15, b: .3, note: "NBAのスカウトがよく見に来る" },
+};
+const LVof = L => L.os ? { ...LV.OS, ...OS_LG[L.os] } : LV[L.level];          // いま所属しているところ（大学か海外リーグ）
 const lvName = L => L.os ? `${LV.OS.name}（${L.os}）` : LV[L.level].name;
 const cyLabel = (L, k) => L.os ? `海外${k}年目` : `大学${k}年`;
 const ROLE_N = { ace: "エース", star: "スタメン", bench: "ベンチ入り", jv: "JV（2軍）", out: "ベンチ外" };
@@ -1055,9 +1062,9 @@ function setHS(L, elite) {
   L.team = elite ? "強豪プレップスクール" : "地元の公立ハイスクール";
 }
 // 誘いに答える（ms はミドルスクール、hs はハイスクール）
-const answerOffer = (L, yes) => L.offer === "ms" ? setMS(L, yes) : L.offer === "os" ? setOS(L, yes) : setHS(L, yes);
-// ハイスクール卒業時：D1の誘いと海外リーグの誘い。yes なら海外リーグ（2年）、no ならD1
-function setOS(L, yes) { L.offer = false; L.os = yes ? L.osClub : null; }
+const answerOffer = (L, yes) => L.offer === "ms" ? setMS(L, yes) : L.offer === "os" ? setOS(L, yes ? pick(Object.keys(OS_LG)) : null) : setHS(L, yes);
+// ハイスクール卒業時：D1か海外リーグか。lg は選んだリーグの名前（D1なら null）
+function setOS(L, lg) { L.offer = false; L.os = lg || null; }
 function hsRole(L, y, z) {
   const q = z - (L.hsElite ? .9 : 0) + L.coach, i = y - 8;
   // エースはスタメンの上。割合は野球版のエース・4番に合わせる（同じ環境の中で、最上級生＝12年生が公立 上位10%・強豪 上位3%、
@@ -1627,14 +1634,16 @@ const FORK_IMG = {
 function showChoice(on) {
   $("choice").classList.toggle("hidden", !on);
   $("spin").style.visibility = on ? "hidden" : "";
-  if (on && L.offer === "os") {   // ハイスクール卒業：海外リーグ（2年）か、D1の大学か
-    const [a, b] = $("choice").querySelectorAll("button");
+  const cb = $("choice").querySelector(".cbtns");
+  cb.classList.toggle("os", on && L.offer === "os");
+  if (on && L.offer === "os") {   // ハイスクール卒業：海外リーグ3つ（2年）か、D1の大学か
     $("scoutKicker").textContent = "ハイスクール卒業・進路";
-    $("scoutTitle").textContent = `${L.osClub}からもプロ契約の誘いが来た`;
-    $("scoutSay").textContent = "「大学に行かずに、うちで2年プロにもまれてからNBAを目指さないか」";
-    a.innerHTML = `海外リーグ（2年）<small>${L.osClub}・伸びやすい・20歳でドラフト</small>`;
-    b.innerHTML = `${LV.D1.name}<small>4年・活躍すればアーリーエントリー</small>`;
+    $("scoutTitle").textContent = "海外のプロリーグからも誘いが来た";
+    $("scoutSay").textContent = "「大学に行かずに、2年プロにもまれてから20歳でNBAを目指さないか」";
+    cb.innerHTML = Object.entries(OS_LG).map(([k, v]) => `<button data-os="${k}">${k}（2年）<small>${v.note}</small></button>`).join("")
+      + `<button data-os="">${LV.D1.name}<small>4年・活躍すればアーリーエントリー</small></button>`;
   } else if (on) {
+    if (cb.children.length !== 2) cb.innerHTML = `<button data-hs="1"></button><button data-hs="0"></button>`;
     const ms = L.offer === "ms", [a, b] = $("choice").querySelectorAll("button"), imgs = FORK_IMG[ms ? "ms" : "hs"];
     $("scoutKicker").textContent = `同学年の${SCOUT[ms ? "ms" : "hs"].top}`;
     $("scoutTitle").textContent = ms ? "AAUの強豪クラブから誘いが来た" : "強豪プレップスクールからスカウトが来た";
@@ -1649,7 +1658,6 @@ function showChoice(on) {
 }
 async function afterHS() {
   recruit(L);
-  L.osClub = pick(OS_CLUB);
   const rk = rankAt(11, L.hsScore);
   L.hsRank = rk;
   if (!fast) await pathScreen(rk);   // 進路の画面（野球版の「進路」と同じ流れ）
@@ -1660,7 +1668,7 @@ async function afterHS() {
   }
   L.phase = "college";
   if (L.level === "D1") {   // D1の誘いが来た人だけ、海外リーグ（2年）も選べる
-    addLog([["good", `ハイスクール卒業：${LV.D1.name} と ${L.osClub} から誘い（同学年 ${fmt(rk)}位）`]]);
+    addLog([["good", `ハイスクール卒業：${LV.D1.name} と海外のプロリーグから誘い（同学年 ${fmt(rk)}位）`]]);
     L.offer = "os"; render(); showChoice(true); return;
   }
   addLog([["good", `ハイスクール卒業：${LV[L.level].name} に進学（同学年 ${fmt(rk)}位）`]]);
@@ -1682,7 +1690,7 @@ async function pathScreen(rk) {
     const img = add("p-scout", ""), a = add("p-title", "大学でバスケを続ける"),
       k = add("p-kick", `大学のスカウトから声がかかった（同学年の${PATH_TOP[lv]}）`),
       b = add("p-lv lv-" + lv, LV[lv].name),
-      c = add("p-sub", lv === "D1" ? `さらに、${L.osClub}からもプロ契約の誘いが来ている。<br>大学か、海外リーグか。` : `あと${LV[lv].n}年、能力を伸ばせる。<br>NBAへの道は、まだ続いている。`);
+      c = add("p-sub", lv === "D1" ? `さらに、ユーロリーグ・Bリーグ・オーストラリアのNBLからも<br>プロ契約の誘いが来ている。大学か、海外リーグか。` : `あと${LV[lv].n}年、能力を伸ばせる。<br>NBAへの道は、まだ続いている。`);
     await sleep(quick ? 60 : 350);
     await reveal(img, 400); await reveal(a, 700); await reveal(k, 900);
     if (!quick) { Sound.drum(.8); await sleep(850); }   // 進学先の発表の前のドラムロール
@@ -1891,7 +1899,8 @@ $("skipBtn").onclick = () => { Sound.tap(); Sound.stopAll(); fast = true; auto =
 $("choice").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const os = L.offer === "os";
-  answerOffer(L, b.dataset.hs === "1"); Sound.pick();
+  if (os) setOS(L, b.dataset.os); else answerOffer(L, b.dataset.hs === "1");
+  Sound.pick();
   addLog([["", os ? (L.os ? `${L.os}とプロ契約（2年後にNBAドラフトへ）` : `${LV.D1.name}に進学`) : `${L.team}に進学`]]);
   showChoice(false); render();
 };
