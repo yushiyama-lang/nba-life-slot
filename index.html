@@ -143,8 +143,7 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(
 .log .good{color:#ffb37a}.log .bad{color:#8b93a1}.log .rush{display:block;color:var(--accent);font-size:13px;letter-spacing:0;font-weight:700;margin:0;animation:none;text-align:left}
 .choice{margin:10px 0 14px;scroll-margin-top:12px}
 .cbtns{display:flex;gap:8px}
-.cbtns.os{display:grid;grid-template-columns:1fr 1fr}   /* 海外リーグ3つ＋D1 の4択は2列 */
-/* スカウトの人物と誘いのことば */
+.cbtns.os{display:grid;grid-template-columns:1fr 1fr}   /* 海外リーグ3つ＋D1 の4択は2列 *//* スカウトの人物と誘いのことば */
 .scout{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),var(--panel) 60%)}
 .scout-img{flex:none;width:min(34%,140px);aspect-ratio:1;border-radius:10px;background:#111 url(images/scout.webp) 52% 18%/cover no-repeat;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,transparent)}
 .scout-copy{min-width:0}
@@ -523,7 +522,7 @@ table.s td.r,table.s th.r{text-align:right}
       <h3>特別な出来事</h3>
       <ul>
         <li><span class="rb">生まれつきの天才</span>：<b>100人に1人</b>。はじめの能力値が高く（ふつうは各3〜8、天才は各15〜25）、苦手な能力がありません。</li>
-        <li><span class="rb">成長期RUSH</span>：金と虹が出やすくなる年。枠と文字が虹色に光ります。突入しやすさは成長の型と学年で変わり（早熟は5・6年生、普通は7〜9年生、晩成は10〜12年生が最も入りやすい）、一度入ると次の年は<b>継続率60%</b>で続きます（最大4年目まで）。突入率と継続率は野球人生スロットと同じです。</li>      </ul>
+        <li><span class="rb">成長期RUSH</span>：金と虹が出やすくなる年。枠と文字が虹色に光ります。突入しやすさは成長の型と学年で変わり（早熟は5・6年生、普通は7〜9年生、晩成は10〜12年生が最も入りやすい）、一度入ると次の年は<b>継続率60%</b>で続きます（最大4年目まで）。</li>      </ul>
     </div>
 
     <div class="sec">
@@ -545,12 +544,12 @@ table.s td.r,table.s th.r{text-align:right}
         <li><b>5年生</b>の終わりに同学年の<b>上位15%</b> → AAUの強豪クラブから誘い</li>
         <li><b>8年生</b>の終わりに同学年の<b>上位12%</b> → 強豪プレップスクールから誘い</li>
       </ul>
-      <p>行くかどうかは選べます（野球人生スロットと同じ割合）。強豪は伸びやすい代わりに、うまい選手が多くて試合に出にくくなります。</p>
+      <p>行くかどうかは選べます。強豪は伸びやすい代わりに、うまい選手が多くて試合に出にくくなります。</p>
     </div>
 
     <div class="sec">
       <h3>チームでの立ち位置</h3>
-      <p>3年生から毎年、同じチーム環境（地元か強豪か）の中での能力の位置と監督の評価で決まります。割合は野球人生スロットのエース・4番などと同じです。</p>
+      <p>3年生から毎年、同じチーム環境（地元か強豪か）の中での能力の位置と監督の評価で決まります。</p>
       <div class="tw"><table class="s">
         <tr><th>学年</th><th class="r"><span class="rb">エース</span></th><th class="r">スタメン</th><th class="r">ベンチ</th><th class="r">ベンチ外<br>・JV</th></tr>
         <tr><td class="r" style="text-align:left">5・8年生</td><td class="r">10%</td><td class="r">44%</td><td class="r">41%</td><td class="r">5%</td></tr>
@@ -580,15 +579,17 @@ table.s td.r,table.s th.r{text-align:right}
       <h3>進路の割合（目安）</h3>
       <div class="tw"><table class="s">
         <tr><th>進路</th><th class="r">同学年での割合</th></tr>
-        <tr><td>NCAA ディビジョン1</td><td class="r">約1.0%</td></tr>
-        <tr><td>NCAA ディビジョン2</td><td class="r">約1.0%</td></tr>
-        <tr><td>NCAA ディビジョン3</td><td class="r">約1.4%</td></tr>
-        <tr><td>短大（JUCO）</td><td class="r">約1.5%</td></tr>
+        <tr><td>NCAA ディビジョン1</td><td class="r">約3.5%</td></tr>
+        <tr><td>NCAA ディビジョン2</td><td class="r">約3.5%</td></tr>
+        <tr><td>NCAA ディビジョン3</td><td class="r">約4.8%</td></tr>
+        <tr><td>短大（JUCO）</td><td class="r">約5.2%</td></tr>
+        <tr><td>（大学に進む 合計）</td><td class="r">約17%</td></tr>
         <tr><td>海外プロ・Gリーグ</td><td class="r">約0.5%</td></tr>
         <tr><td>NBAドラフト指名</td><td class="r">約0.036%<br>（約2,800人に1人）</td></tr>
       </table></div>
       <p>この割合になるように、ページを開いたときに約15万人分の人生を計算して境目を合わせています。NBAで優勝を経験するのは、NBAに入った選手の約12%です。</p>
-      <p>D1の誘いが来た人は、大学に行かずに<b>海外リーグ（2年）</b>を選ぶこともできます。選べるのはユーロリーグ（いちばん伸びる）・Bリーグ（試合に出やすく伸びる）・オーストラリアのNBL（NBAのスカウトがよく見に来る）の3つです。2年間プレーして20歳でNBAドラフトを受け、指名されなくてもそのまま海外でプロを続けます。試算では、D1の誘いが来た人のドラフト指名はD1で約3.3%、海外リーグはどれも約3%（そのかわりNBAデビューが早い）です。</p>
+      <p>D1の誘いが来た人は、大学に行かずに<b>海外リーグ（2年）</b>を選ぶこともできます。選べるのはユーロリーグ（いちばん伸びる）・Bリーグ（試合に出やすく伸びる）・オーストラリアのNBL（NBAのスカウトがよく見に来る）の3つです。2年間プレーして20歳でNBAドラフトを受け、指名されなくてもそのまま海外でプロを続けます。D1の誘いが来た人のドラフト指名の確率は、どの進路も約1%です（海外リーグは少し低いかわりにNBAデビューが早い）。</p>
+      <p>大学に進む人の割合は合計約17%にしています。NCAAの実際の割合（D1 1.0%・D2 1.0%・D3 1.4%・JUCO 1.5%、合計約4.9%）を同じ比率で増やした値です。NBAドラフトで指名される割合（約2,800人に1人）は変えていません。</p>
     </div>
 
     <div class="sec">
@@ -852,7 +853,7 @@ const LV = {
 };
 // 海外リーグの行き先（ハイスクール卒業後に直接プロ契約する現実の例：オーストラリアのNBL「ネクストスター」、ヨーロッパのクラブなど）
 // 選べる海外リーグ（env：伸びやすさ、b：NBAスカウトの目に留まりやすさ）
-// 試算（D1の誘いが来た800人×25回）：ドラフト指名 ユーロ 2.9%・Bリーグ 2.9%・NBL 3.0%（D1は3.3%）。伸び方と目に留まりやすさで個性を出し、指名の確率はそろえた
+// 伸び方と目に留まりやすさで個性を出し、指名の確率はそろえた（大学進学17%にした後の試算：D1の誘いが来た人の指名 D1 約1.0%・各リーグ 約0.9〜1.0%）
 const OS_LG = {
   "ユーロリーグ": { env: 1.45, b: .1, note: "ヨーロッパ最高峰・いちばん伸びる" },
   "Bリーグ": { env: 1.3, b: .1, note: "日本・試合に出やすく伸びる" },
@@ -1260,13 +1261,15 @@ async function calibrate() {
     }
     const v = recruitValue(L);
     recs[i] = v;
-    if (v > 1.0) keep.push([L, v]);
+    if (v > 0) keep.push([L, v]);   // 大学に進む上位17%が必ず入るよう、ゆとりをもって残す
     if (i % 5000 === 4999) await sleep(0);
   }
   CAL.ys.forEach(a => a.sort());
   const rs = Float32Array.from(recs).sort();
   const q = top => rs[Math.floor(N2 * (1 - top))];
-  CAL.r = [q(.010), q(.020), q(.034), q(.049)];
+  // 大学に進む人は合計17%（野球版の「大学で野球を続ける 約17%」に合わせた）。NCAAの実際の割合（D1 1.0%・D2 1.0%・D3 1.4%・JUCO 1.5%）を同じ比率で約3.47倍にした
+  // NBAドラフト・海外プロの割合（CAL.draft・CAL.pro）は人数全体に対する割合で決めているので変わらない
+  CAL.r = [q(.0347), q(.0694), q(.118), q(.17)];
   // 3回目：大学に進んだ人だけ大学4年分を試算し、ドラフトの境目を決める
   const dvs = [];
   for (const [L0, v] of keep) {
@@ -1283,8 +1286,7 @@ async function calibrate() {
   const at = share => dvs[Math.min(dvs.length - 1, Math.floor(N2 * REP * share))];
   CAL.draft = at(.00036);
   CAL.pro = at(.005);
-  CAL.dvTop = dvs.filter(d => d > CAL.draft);
-  CAL.ready = true;
+  CAL.dvTop = dvs.filter(d => d > CAL.draft);  CAL.ready = true;
 }
 function rankAt(y, s) {
   const a = CAL.ys[y];
@@ -1677,7 +1679,7 @@ async function afterHS() {
 /* ---------- 進路の画面（ハイスクール卒業時） ----------
    野球版と同じく、文字が1行ずつ浮かび上がる。大学なら「大学でバスケを続ける」→ 進学先（色つき）→「あと○年、能力を伸ばせる。NBAへの道は、まだ続いている。」
    D1は虹色と紙吹雪、D2は金。進学しないときは「ここでバスケを終えた」。タップで早送り、オートのときは自動で閉じる */
-const PATH_TOP = { D1: "上位1%", D2: "上位2%", D3: "上位3.4%", JUCO: "上位5%" };   // 同学年の中で、そのレベル以上に進む人の割合（CAL.r の境目）
+const PATH_TOP = { D1: "上位3.5%", D2: "上位7%", D3: "上位12%", JUCO: "上位17%" };   // 同学年の中で、そのレベル以上に進む人の割合（CAL.r の境目）
 async function pathScreen(rk) {
   const el = $("path"), body = $("pathBody"), btn = $("pathBtn"), lv = L.level;
   body.innerHTML = ""; btn.hidden = true; $("pathConf").innerHTML = "";
